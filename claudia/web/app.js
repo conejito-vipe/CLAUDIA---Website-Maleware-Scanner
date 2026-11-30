@@ -1530,6 +1530,7 @@ function actionBlock(a) {
         onchange: e => { st.pick = e.target.checked ? [...st.pick, x.key] : st.pick.filter(k => k !== x.key); st.preview = null; st.ok = false; render(); } }),
       h("span", {}, x.label)))));
   }
+  if (a.id === "install_upload") box.append(uploadPicker(a, st));
   if (a.id === "update_extensions") {
     const ups = (a.params && a.params.updates) || [];
     if (!st.sel) st.sel = ups.filter(u => !u.major).map(u => u.uid);
@@ -1552,7 +1553,7 @@ function actionBlock(a) {
   if (st.last && (st.last.manual || []).length) {
     box.append(h("div", { class: "notice warn", style: "margin:10px 0" }, h("div", {}, h("strong", { text: "Diese Erweiterung(en) lassen sich nicht über den Server installieren" }),
       h("div", { class: "small", text: "Der Installer der Erweiterung ist nicht für die Kommandozeile gebaut. Das ist keine Fehlbedienung. Installiere sie so: Joomla-Backend -> System -> Aktualisieren, dort die Erweiterung auswählen und „Aktualisieren“ drücken. " +
-        "Alternativ das ZIP von der Adresse laden und unter System -> Installieren -> Erweiterungen hochladen." }),
+        "Alternativ das ZIP von der Adresse laden und unter System -> Installieren -> Erweiterungen hochladen oder hier mit „Erweiterung vom PC installieren“ einspielen." }),
       st.last.manual.map(m => h("div", { class: "small", style: "margin-top:6px" }, h("b", { text: m.name + " " + m.version }), "  ", h("code", { text: m.url }), " ",
         h("button", { class: "btn mini", type: "button", onclick: () => copyText(m.url) }, "Adresse kopieren"))))));
   }
@@ -1564,7 +1565,7 @@ function actionBlock(a) {
   if (st.noBackup) box.append(h("div", { class: "notice err", style: "margin:10px 0" }, h("div", {}, h("strong", { text: "Modus: ohne Sicherung" }),
     h("div", { class: "small", text: "Die Profile werden gelöscht, ohne dass eine Kopie entsteht." }),
     h("div", { class: "actions", style: "margin:8px 0 0" }, h("button", { class: "btn mini", type: "button", onclick: () => { st.noBackup = false; st.preview = null; st.ok = false; render(); } }, "Zurück zum normalen Modus")))));
-  const needsSel = ((a.id === "install_security" || a.id === "install_backup") && !st.tool) || (a.id === "update_extensions" && !(st.sel || []).length) || (a.id === "delete_old_backups" && !(st.selB || []).length && !(st.selL || []).length)
+  const needsSel = ((a.id === "install_security" || a.id === "install_backup") && !st.tool) || (a.id === "update_extensions" && !(st.sel || []).length) || (a.id === "install_upload" && !st.upload) || (a.id === "delete_old_backups" && !(st.selB || []).length && !(st.selL || []).length)
     || (a.params && Array.isArray(a.params.pick) && a.params.pick.length && !(st.pick || []).length);
   if (a.id === "reset_htaccess") {
     box.append(h("label", { class: "small", style: "display:block;margin:8px 0" },
@@ -1661,7 +1662,39 @@ function securityOffer(a, st) {
   return wrap;
 }
 function actBody(a, st) {
-  return { id: a.id, tool: st.tool || "", php: st.php, selected: st.sel || [], backups: st.selB || [], logs: st.selL || [], pick: st.pick || [], no_backup: !!st.noBackup, keep_own: st.keepOwn !== false };
+  return { id: a.id, tool: st.tool || "", php: st.php, selected: st.sel || [], backups: st.selB || [], logs: st.selL || [], pick: st.pick || [], no_backup: !!st.noBackup, keep_own: st.keepOwn !== false,
+    upload: st.upload ? st.upload.sha256 : "" };
+}
+/* Erweiterung vom PC: ZIP wählen, an den lokalen Server schicken (nur dieser PC), dort geprüft; angezeigt werden Name, Version, Kennung und SHA-256. */
+function uploadPicker(a, st) {
+  const max = (a.params && a.params.max_mb) || 60;
+  const box = h("div", { class: "upload-pick" });
+  const input = h("input", { type: "file", accept: ".zip,application/zip", id: "upload-" + a.id, disabled: st.running || st.uploading,
+    onchange: async e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      if (f.size > max * 1024 * 1024) { toast("Die Datei ist größer als " + max + " MB."); return; }
+      st.uploading = true; st.upload = null; st.uploadErr = ""; st.preview = null; st.ok = false; render();
+      try {
+        const r = await fetch("/api/upload-package", { method: "POST", headers: { "X-Claudia": "1", "Content-Type": "application/zip", "X-Name": encodeURIComponent(f.name) }, body: f });
+        const j = await r.json().catch(() => ({}));
+        if (!r.ok) throw j;
+        st.upload = j;
+      } catch (err) { st.uploadErr = (err && err.error) || "Die Datei konnte nicht geprüft werden."; }
+      st.uploading = false; render();
+    } });
+  box.append(h("p", { class: "small" }, h("strong", { text: "Paket auswählen: " }), "ZIP-Datei, die du im Browser beim Hersteller heruntergeladen hast (höchstens " + max + " MB)."), input);
+  if (st.uploading) box.append(loadingBox("Paket wird auf diesem PC geprüft …"));
+  if (st.uploadErr) box.append(h("div", { class: "notice err", style: "margin:8px 0" }, h("div", { text: st.uploadErr })));
+  if (st.upload) {
+    const u = st.upload;
+    box.append(h("div", { class: "notice ok", style: "margin:8px 0" }, h("div", {},
+      h("strong", { text: (u.name || u.filename) + " " + (u.version || "") }),
+      h("div", { class: "small", text: "Art: " + u.type + (u.element ? ", Kennung: " + u.element : "") + ", " + fmtSize(u.size) + ", " + u.files + " Dateien" }),
+      h("div", { class: "small mono", text: "SHA-256: " + u.sha256 }),
+      h("div", { class: "small muted", text: "Vergleiche die Prüfsumme mit der Angabe des Herstellers, falls er eine nennt." }))));
+  }
+  return box;
 }
 async function previewAction(a) {
   const st = actState(a.id);

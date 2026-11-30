@@ -13,9 +13,9 @@ import xml.etree.ElementTree as ET
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
 from . import db as dbmod, joomla, wordpress
-from . import updcheck
+from . import extsums, updcheck
 from .runner import Runner, RunnerError, ShResult
-from .util import digits, lines_of, parse_xml, sq
+from .util import digits, lines_of, parse_xml, sq, vcmp
 
 CHMOD_MAX = 200
 
@@ -84,6 +84,16 @@ ACTIONS: Dict[str, Dict[str, Any]] = {
         "warning": "ACHTUNG: Updates verändern Dateien und Datenbank der Erweiterung und können Seiten oder Layouts brechen, vor allem bei neuen "
                    "Hauptversionen. Vorher wird eine Sicherung (Datenbank und Dateien) angelegt und geprüft. Nach jedem Update wird die installierte "
                    "Version kontrolliert. Bei einem Fehler wird abgebrochen. Kostenpflichtige Erweiterungen mit Download-Schlüssel werden nicht angeboten.",
+        "risk": "hoch", "backup": True, "needs_php": True,
+        "undo": "Sicherung zurückspielen: Datenbank (db.sql.gz) per phpMyAdmin importieren, Dateien (dateien.tgz) im Joomla-Ordner entpacken.",
+    },
+    "install_upload": {
+        "title": "Erweiterung vom PC installieren (Paket hochladen)",
+        "summary": "Für Pakete, die der Server nicht selbst laden kann (z. B. JCE hinter einem Bot-Schutz): Du lädst das ZIP im Browser beim Hersteller herunter und wählst es hier aus. "
+                   "Das Programm prüft das Paket auf diesem PC (ZIP, Joomla-Manifest, keine Pfade nach außen), überträgt es verschlüsselt über die SSH-Verbindung in den Ordner tmp, "
+                   "vergleicht dort die SHA-256-Prüfsumme mit der Datei auf deinem PC und installiert es mit Joomlas eigenem Befehl (extension:install).",
+        "warning": "ACHTUNG: Ein Update verändert Dateien und Datenbank der Erweiterung. Installiere nur Pakete direkt vom Hersteller. Vorher wird eine Sicherung (Datenbank und Dateien) angelegt und geprüft. "
+                   "Ein älteres Paket als die installierte Version wird nicht eingespielt. Danach wird die installierte Version kontrolliert und die Datei in tmp gelöscht.",
         "risk": "hoch", "backup": True, "needs_php": True,
         "undo": "Sicherung zurückspielen: Datenbank (db.sql.gz) per phpMyAdmin importieren, Dateien (dateien.tgz) im Joomla-Ordner entpacken.",
     },
@@ -379,7 +389,7 @@ HARDEN_ACTIONS["harden_perms"] = {
 ACTIONS.update(HARDEN_ACTIONS)
 
 # Empfohlene Reihenfolge, um eine infizierte Seite sicher zu bereinigen (Nummer, kurze Begründung "Warum jetzt?")
-STEP_ORDER = ["backup_now", "fix_update_perms", "wp_remove_maintenance", "deactivate_extension", "wp_deactivate_plugin", "core_update", "wp_update", "update_extensions", "enable_autoupdate_api", "joomla_core_reinstall", "wp_core_reinstall", "remove_jce_profiles", "wp_fix_registration", "remove_db_code", "remove_shells", "block_php_uploads", "reset_htaccess", "clean_tmp",
+STEP_ORDER = ["backup_now", "fix_update_perms", "wp_remove_maintenance", "deactivate_extension", "wp_deactivate_plugin", "core_update", "wp_update", "update_extensions", "install_upload", "enable_autoupdate_api", "joomla_core_reinstall", "wp_core_reinstall", "remove_jce_profiles", "wp_fix_registration", "remove_db_code", "remove_shells", "block_php_uploads", "reset_htaccess", "clean_tmp",
               "block_users", "revoke_tokens", "disable_api", "end_sessions", "wp_salts", "wp_disallow_edit", "install_security", "install_backup", "harden_headers", "harden_listing", "wp_block_xmlrpc", "harden_hsts", "harden_perms", "fix_permissions", "clear_cache", "delete_old_backups"]
 # Welche Sicherung eine Aktion vorher anlegt: voll = Datenbank und alle Dateien, gezielt = nur das, was verändert wird,
 # protokoll = nur die alten Werte werden festgehalten, keine = nichts nötig (mit Grund). Steht in Vorschau, Katalog und MANIFEST.txt.
@@ -391,6 +401,7 @@ SICHERUNG: Dict[str, Tuple[str, str]] = {
     "check_updates": ("keine", "Keine nötig: Die Aktion liest nur und ändert nichts."),
     "core_update": ("voll", "Voll: Datenbank und alle Dateien (ohne Bilder, Cache, tmp und Logs) werden vorher gesichert und geprüft."),
     "update_extensions": ("voll", "Voll: Datenbank und alle Dateien (ohne Bilder, Cache, tmp und Logs) werden vorher gesichert und geprüft."),
+    "install_upload": ("voll", "Voll: Datenbank und alle Dateien (ohne Bilder, Cache, tmp und Logs) werden vorher gesichert und geprüft."),
     "clean_tmp": ("gezielt", "Gezielt: Der Inhalt der Temp-Ordner wird vorher als tmp.tgz gesichert und geprüft."),
     "delete_old_backups": ("keine", "Keine nötig: Gelöscht werden nur alte Sicherungen des Programms. Eine Sicherung davon wäre sinnlos."),
     "remove_jce_profiles": ("gezielt", "Gezielt: Nur die Tabelle der JCE-Profile wird vorher gesichert."),
@@ -430,7 +441,7 @@ def sicherung_info(aid: str) -> Dict[str, str]:
 
 
 _HDR_ITEM_KEYS = (("nosniff", "X-Content-Type-Options"), ("frame", "Schutz vor Einbettung"), ("referrer", "Referrer-Policy"), ("hsts", "HSTS"))
-JOOMLA_ONLY = {"disable_api", "enable_autoupdate_api", "deactivate_extension", "check_updates", "core_update", "update_extensions", "remove_jce_profiles", "clear_cache", "joomla_core_reinstall"}
+JOOMLA_ONLY = {"disable_api", "enable_autoupdate_api", "deactivate_extension", "check_updates", "core_update", "update_extensions", "install_upload", "remove_jce_profiles", "clear_cache", "joomla_core_reinstall"}
 WP_ONLY = {"harden_listing", "wp_block_xmlrpc", "wp_deactivate_plugin", "wp_update", "wp_core_reinstall", "wp_fix_registration", "wp_salts", "wp_disallow_edit", "wp_remove_maintenance"}
 # Zugeschnittene Texte der gemeinsamen Aktionen für WordPress
 WP_ACTION_TEXT = {
@@ -464,6 +475,7 @@ STEP_WHY = {
     "backup_now": "Zuerst ein Rückweg: Falls bei einem späteren Schritt etwas schiefgeht, kannst du den jetzigen Stand wiederherstellen.",
     "core_update": "Erst die Einbruchstelle schließen. Solange Joomla oder eine Erweiterung verwundbar ist, kann der Angreifer nach dem Aufräumen zurückkommen.",
     "update_extensions": "Verwundbare Erweiterungen (z. B. JCE, Convert Forms) sind meist der Einstieg. Updates schließen die Lücke, bevor aufgeräumt wird.",
+    "install_upload": "Manche Hersteller liefern Programmen wie curl statt des Pakets eine Bot-Schutz-Seite. Dann bleibt nur der Weg über den Browser; so kommt das geprüfte Paket trotzdem auf den Server.",
     "remove_jce_profiles": "Manipulierte JCE-Profile erlauben den Upload von PHP-Dateien. Sie müssen weg, bevor du Dateien entfernst, sonst entstehen neue.",
     "remove_shells": "Jetzt die Hintertüren aus dem Web-Bereich nehmen. Die Einbruchstelle ist zu, die Dateien werden nicht mehr neu eingeschleust. Sie liegen gesichert in der Quarantäne und lassen sich zurückholen.",
     "restore_quarantine": "Nur bei Bedarf: wenn eine Datei zu Unrecht in die Quarantäne kam.",
@@ -953,6 +965,10 @@ def available(results: List[Dict[str, Any]], info: Dict[str, Any], manual: str =
                 d["title"] = "Joomla auf Version %s aktualisieren" % update.get("latest", "") if update.get("latest") else d["title"]
             elif not older_known:
                 continue
+        elif aid == "install_upload":
+            if not update.get("checked"):                    # erst nach "Nach Updates suchen" (dann ist bekannt, was installiert ist und was fehlt)
+                continue
+            d["params"] = {"upload": True, "max_mb": extsums.UPLOAD_MAX // (1024 * 1024)}
         elif aid == "update_extensions":
             ups = [u for u in (update.get("ext_updates") or []) if not u.get("needs_key")]
             if not ups:
@@ -1258,7 +1274,7 @@ def build_plan(acts: List[Dict[str, Any]], results: List[Dict[str, Any]]) -> Lis
     items: List[Dict[str, Any]] = []
     by_id = {a["id"]: a for a in acts if not a.get("hidden")}
     for aid in STEP_ORDER:
-        if aid in ("fix_permissions", "clear_cache", "delete_old_backups"):
+        if aid in ("fix_permissions", "clear_cache", "delete_old_backups", "install_upload"):
             continue
         if aid in by_id:
             items.append({"kind": "action", "id": aid, "title": by_id[aid]["title"], "why": STEP_WHY[aid]})
@@ -1528,6 +1544,20 @@ def commands_preview(aid: str, params: Dict[str, Any], choices: List[Dict[str, A
         if len(logs) > 20:
             out.append("... und %d weitere Protokolle (das jeweils neueste Protokoll einer Aktion bleibt immer erhalten)" % (len(logs) - 20))
         return out
+    if aid == "install_upload":
+        php = _php(params, choices)
+        up = params.get("upload_info") or {}
+        if not up.get("sha256"):
+            raise ActionError("Bitte zuerst das Paket (ZIP) auf diesem PC auswählen.")
+        return pre_backup() + [
+            "# Paket: %s %s (%s, %s), %s Byte" % (up.get("name") or "?", up.get("version") or "?", up.get("type") or "?", up.get("element") or "?", up.get("size") or "?"),
+            "-- Geprüft auf diesem PC: ZIP, Joomla-Manifest, keine Pfade außerhalb des Pakets; SHA-256 %s" % up["sha256"],
+            "SELECT Version FROM #__extensions WHERE <Typ und Kennung des Pakets>;   (ein älteres Paket wird nicht eingespielt)",
+            "base64 -d > tmp/claudia-upload-XXXXXX.zip   (Übertragung über die SSH-Verbindung, keine Adresse im Internet)",
+            "sha256sum tmp/claudia-upload-XXXXXX.zip   (muss %s sein, sonst Abbruch und Löschen)" % up["sha256"],
+            "%s cli/joomla.php extension:install --path=tmp/claudia-upload-XXXXXX.zip   (danach wird die Datei gelöscht)" % php,
+            "Kontrolle: installierte Version in der Datenbank == %s" % (up.get("version") or "Version aus dem Paket"),
+            "%s cli/joomla.php cache:clean" % php]
     if aid == "update_extensions":
         php = _php(params, choices)
         sel = params.get("selected") or []
@@ -1869,6 +1899,8 @@ def run_action(runner: Runner, site_dir: str, aid: str, params: Dict[str, Any], 
         php = _php(params, choices) if a["needs_php"] else ""
         if aid == "update_extensions":
             _selected_updates(params, context)          # ohne gültige Auswahl nicht erst eine Sicherung anlegen
+        if aid == "install_upload":
+            _upload_ready(runner, site_dir, context, log)           # ohne geprüftes Paket (oder bei älterer Version) nicht erst eine Sicherung anlegen
         if aid in ("install_security", "install_backup"):
             tgt = _security_target(params, _tool_kind(aid))              # unbekannte Erweiterung: abbrechen, bevor eine Sicherung entsteht
             if tgt["cms"] == "wordpress" and not re.match(r"^[A-Za-z0-9._/~+-]+\Z", str(params.get("wpcli") or "")):
@@ -1982,6 +2014,9 @@ def run_action(runner: Runner, site_dir: str, aid: str, params: Dict[str, Any], 
             return finish(result)
         if aid == "update_extensions":
             _run_update_extensions(runner, site_dir, php, params, context, log, result, emit)
+            return finish(result)
+        if aid == "install_upload":
+            _run_install_upload(runner, site_dir, php, context, log, result)
             return finish(result)
         if aid in ("wp_update", "wp_core_reinstall"):
             _run_wp_cli(runner, site_dir, php, aid, params, log, result)
@@ -3526,6 +3561,79 @@ def classify_install_failure(output: str) -> str:
     return "cli" if CLI_INCOMPATIBLE_RE.search(output or "") else "retry"
 
 
+def _upload_where(up: Dict[str, Any]) -> str:
+    el = str(up.get("element") or "")
+    if not re.match(r"^[A-Za-z0-9_.-]{1,100}\Z", el) or up.get("type") not in extsums.UPLOAD_TYPES:
+        return ""
+    w = "type = '%s' AND element = '%s'" % (up["type"], el)
+    if up["type"] == "plugin" and re.match(r"^[A-Za-z0-9_-]{1,60}\Z", str(up.get("group") or "")):
+        w += " AND folder = '%s'" % up["group"]
+    return w
+
+
+def _upload_ready(runner, site_dir: str, context: Dict[str, Any], log) -> Dict[str, Any]:
+    """Paket aus dem Speicher dieses PCs holen, erneut prüfen und mit der installierten Version vergleichen (vor der Sicherung)."""
+    up = (context or {}).get("upload") or {}
+    data = up.get("data") or b""
+    if not data:
+        raise ActionError("Bitte zuerst das Paket (ZIP) auf diesem PC auswählen.")
+    try:
+        info = extsums.inspect_upload(data)
+    except ValueError as e:
+        raise ActionError(str(e))
+    if info["sha256"] != up.get("sha256"):
+        raise ActionError("Das Paket hat sich seit der Auswahl verändert. Bitte erneut auswählen.")
+    log("Paket auf diesem PC prüfen", True, "%s %s (%s), SHA-256 %s" % (info["name"], info["version"] or "?", info["type"], info["sha256"]))
+    where = _upload_where(info)
+    if where and info["version"]:
+        cfg = _read_cfg(runner, site_dir)
+        r = runner.sh(site_dir, _mysql_script(cfg, "SELECT IFNULL(JSON_UNQUOTE(JSON_EXTRACT(manifest_cache,'$.version')),'') AS v FROM #__extensions WHERE %s LIMIT 1" % where), 60,
+                      stdin=str(cfg.get("password", "")) + "\n")
+        now = (lines_of(r.out)[1:] or [""])[0].strip()
+        if now and re.match(r"^[0-9A-Za-z._+-]+\Z", now) and vcmp(info["version"], now) < 0:
+            raise ActionError("Das Paket (%s) ist älter als die installierte Version (%s). Es wird nicht eingespielt." % (info["version"], now))
+        log("Installierte Version", True, ("%s -> %s" % (now, info["version"])) if now else "noch nicht installiert")
+    return info
+
+
+def _run_install_upload(runner, site_dir: str, php: str, context: Dict[str, Any], log, result: Dict[str, Any]) -> None:
+    import base64
+    up = (context or {}).get("upload") or {}
+    info = extsums.inspect_upload(up.get("data") or b"")
+    cli = "timeout -k 5 600 %s cli/joomla.php " % sq(php)
+    script = ("mkdir -p tmp && t=$(mktemp tmp/claudia-upload-XXXXXX) && f=\"$t.zip\" && mv -- \"$t\" \"$f\" || exit 41\n"
+              "if command -v base64 >/dev/null 2>&1; then base64 -d > \"$f\"; else openssl base64 -d > \"$f\"; fi || { echo 'Übertragung fehlgeschlagen'; rm -f \"$f\"; exit 42; }\n"
+              "got=$(sha256sum \"$f\" 2>/dev/null | cut -d' ' -f1); [ -n \"$got\" ] || got=$(openssl dgst -sha256 -r \"$f\" | cut -d' ' -f1)\n"
+              "[ \"$got\" = %s ] || { echo \"Prüfsumme stimmt nicht: $got\"; rm -f \"$f\"; exit 44; }\n"
+              "echo 'Prüfsumme (sha256) stimmt mit der Datei auf dem PC überein'\n"
+              "%sextension:install --path=\"$f\" </dev/null 2>&1; rc=$?; rm -f \"$f\"; exit $rc\n") % (sq(info["sha256"]), cli)
+    r = runner.sh(site_dir, script, 900, stdin=base64.encodebytes(up["data"]).decode("ascii"))
+    log("Paket übertragen und Prüfsumme vergleichen", r.rc not in (41, 42, 44), r.out.strip()[-400:])
+    good = r.rc == 0 and not r.timed_out and "[ERROR]" not in r.out
+    log("Installieren: %s" % (info["name"] or "Paket"), good, r.out.strip()[-800:])
+    if not good:
+        result["error"] = ("Die Installation ist nicht gelungen. Details stehen oben. " + ("Der Installer der Erweiterung ist nicht für die Kommandozeile gebaut: installiere das ZIP im Backend unter System -> Installieren -> Erweiterungen. "
+                           if classify_install_failure(r.out) == "cli" else "") + "Die Sicherung liegt in %s." % (result.get("backup_dir") or "-"))
+        return
+    where = _upload_where(info)
+    ok = True
+    if where and info["version"]:
+        cfg = _read_cfg(runner, site_dir)
+        r2 = runner.sh(site_dir, _mysql_script(cfg, "SELECT IFNULL(JSON_UNQUOTE(JSON_EXTRACT(manifest_cache,'$.version')),'') AS v FROM #__extensions WHERE %s LIMIT 1" % where), 60,
+                       stdin=str(cfg.get("password", "")) + "\n")
+        now = (lines_of(r2.out)[1:] or [""])[0].strip()
+        ok = now == info["version"]
+        log("Version kontrollieren", ok, "Jetzt installiert: %s (erwartet %s)" % (now or "?", info["version"]))
+    else:
+        log("Version kontrollieren", True, "nicht möglich (Kennung oder Version fehlt im Manifest); Joomla hat die Installation als erfolgreich gemeldet")
+    r3 = runner.sh(site_dir, cli + "cache:clean </dev/null 2>&1", 330)
+    log("Cache leeren", r3.rc == 0, r3.out.strip()[-300:])
+    result["ok"] = ok
+    result["message"] = ("%s %s ist installiert. Prüfe deine Webseite im Browser." % (info["name"], info["version"])) if ok else ""
+    if not ok:
+        result["error"] = "Joomla meldet Erfolg, aber die installierte Version stimmt nicht. Prüfe im Backend unter System -> Verwalten -> Erweiterungen. Die Sicherung liegt in %s." % (result.get("backup_dir") or "-")
+
+
 def _run_update_extensions(runner, site_dir: str, php: str, params: Dict[str, Any], context: Dict[str, Any], log, result: Dict[str, Any], emit) -> None:
     todo = _selected_updates(params, context)
     cfg = _read_cfg(runner, site_dir)
@@ -3533,6 +3641,7 @@ def _run_update_extensions(runner, site_dir: str, php: str, params: Dict[str, An
     cli = "timeout -k 5 600 %s cli/joomla.php " % sq(php)
     done: List[str] = []
     manual: List[Dict[str, str]] = []
+    blocked: List[str] = []
     urls: Dict[str, str] = {}
     sums: Dict[str, Dict[str, str]] = {}
     pending = list(todo)
@@ -3556,6 +3665,8 @@ def _run_update_extensions(runner, site_dir: str, php: str, params: Dict[str, An
             log("Download-Adresse für %s" % u["name"], True, url)
             best = dict(sums.get(u["name"]) or {}, url=url, version=u["new_version"])
             r = _joomla_install_checked(runner, site_dir, php, best, log, require_sum=False)
+            if r.rc == 43 and u["name"] not in blocked:
+                blocked.append(u["name"])
             good = r.rc == 0 and not r.timed_out and "[ERROR]" not in r.out
             log("Installieren: %s%s" % (u["name"], tag), good, r.out.strip()[-800:])
             if not good:
@@ -3597,6 +3708,9 @@ def _run_update_extensions(runner, site_dir: str, php: str, params: Dict[str, An
     if failed or (manual and not done):
         result["error"] = (("Auch nach %d weiteren Versuchen nicht installiert: %s. " % (EXT_RETRIES, ", ".join(failed))) if failed else "") + man + \
             " Bereits installierte Updates bleiben bestehen. Die Sicherung liegt in %s." % (result.get("backup_dir") or "-")
+        if blocked:
+            result["error"] += (" Der Download-Server liefert für %s kein Paket an den Server (Bot-Schutz oder Anmeldung). Lade das ZIP im Browser beim Hersteller und installiere es mit "
+                                "der Aktion 'Erweiterung vom PC installieren (Paket hochladen)'." % ", ".join(blocked))
 
 
 # ------------------------------------------------------------------------------------------------ Konten, Sitzungen, Erweiterungen (2.3.0)

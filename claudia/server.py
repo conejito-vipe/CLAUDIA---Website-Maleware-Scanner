@@ -218,7 +218,7 @@ def public_result(r: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # Welche Wege zu welchem sperrbaren Bereich gehören (siehe lizenz.py). Alles, was hier nicht steht, ist immer frei: Prüfung, Verbindung, Hilfe, Update, Rückweg.
-AREA_OF = {"/api/action-preview": "aktionen", "/api/action-run": "aktionen",
+AREA_OF = {"/api/action-preview": "aktionen", "/api/action-run": "aktionen", "/api/upload-package": "aktionen",
            "/api/logs-plan": "protokolle", "/api/logs-save": "protokolle", "/api/logs-open": "protokolle",
            "/api/zip": "export", "/api/export": "export", "/api/handover": "export", "/api/open-folder": "export"}
 
@@ -309,6 +309,8 @@ class ActionJob:
         app, a = self.app, self.action
         try:
             ctx = {"ext_updates": app.update_state.get("ext_updates") or [], "joomla": str((app.info or {}).get("joomla") or ""), "befund": app.befund_text(), "url": str(app.run_settings.get("url") or "")}
+            if a["id"] == "install_upload":
+                ctx["upload"] = app.upload
             pw = app.conn.get("password", "")
             res = actions.run_action(app.runner, (app.run_settings.get("site_dir") or app.conn.get("site_dir") or "html"), a["id"], self.params,
                                      a.get("php_choices", []), allowed_files=a["params"].get("files"), emit=self.emit,
@@ -316,6 +318,8 @@ class ActionJob:
             if pw:
                 for st in res["steps"]:
                     st["output"] = (st.get("output") or "").replace(pw, "***")
+            if a["id"] == "install_upload" and res.get("ok"):
+                app.upload = None                                       # Speicher freigeben; ein weiteres Paket wird neu ausgewählt
             if a["id"] == "check_updates":
                 asm = res.get("assess") or {}
                 if res.get("ok") and asm:
@@ -444,6 +448,7 @@ class App:
     # ------------------------------------------------------------ Lauf-Zustand
     def reset_run(self) -> None:
         self.update_state = {}
+        self.upload: Optional[Dict[str, Any]] = None          # vom PC gewähltes Erweiterungspaket (nur im Speicher, nie in eine Datei)
         self.scan_cache = None
         self.manage = False                      # Dashboard-Verwaltung geöffnet: Aufräum-Aktionen auch ohne vorherige Prüfung anbieten
         self.update_checked = False
@@ -1326,9 +1331,25 @@ class App:
             raise ApiError(str(e))
         return dict({"id": a["id"], "commands": cmds}, **extra)
 
+    def upload_package(self, data: bytes, filename: str) -> Dict[str, Any]:
+        """Paket vom PC annehmen (Aktion 'Erweiterung vom PC installieren'): auf diesem PC prüfen, nur im Speicher halten. Es bleibt höchstens eines."""
+        from . import extsums
+        try:
+            info = extsums.inspect_upload(data)
+        except ValueError as e:
+            raise ApiError(str(e), 400)
+        info["filename"] = re.sub(r"[^\w .()+-]", "_", os.path.basename(str(filename or "paket.zip")))[:120]
+        self.upload = dict(info, data=data)
+        return info
+
     def _extra(self, a: Dict[str, Any], body: Dict[str, Any]) -> Dict[str, Any]:
         """Zusätzliche, geprüfte Parameter einzelner Aktionen."""
         out: Dict[str, Any] = {}
+        if a["id"] == "install_upload":
+            up = self.upload or {}
+            if not up.get("sha256") or str(body.get("upload") or "") != up["sha256"]:
+                raise ApiError("Bitte zuerst das Paket (ZIP) auf diesem PC auswählen.", 400)
+            out["upload_info"] = {k: v for k, v in up.items() if k != "data"}
         if a["id"] == "delete_old_backups":
             out["selected_backups"] = [str(x) for x in (body.get("backups") or []) if isinstance(x, str)][:60]
             out["selected_logs"] = [str(x) for x in (body.get("logs") or []) if isinstance(x, str)][:500]
@@ -1704,6 +1725,8 @@ class Handler(BaseHTTPRequestHandler):
         u = urlparse(self.path)
         if not self._api_ok():                        # zuerst prüfen, dann erst den Inhalt lesen
             return self._json({"error": "Nicht autorisiert. Dieses Programm lässt sich nur über sein eigenes Fenster bedienen."}, 403)
+        if u.path == "/api/upload-package":             # Erweiterungspaket vom PC: rohe Bytes statt JSON, eigene Größengrenze
+            return self._upload_package()
         try:
             n = int(self.headers.get("Content-Length") or 0)
             if n < 0 or n > 1_000_000:
@@ -1714,6 +1737,30 @@ class Handler(BaseHTTPRequestHandler):
         except (ValueError, OSError):
             return self._json({"error": "Ungültige Anfrage."}, 400)
         self._api("POST", u.path, {}, body)
+
+    def _upload_package(self) -> None:
+        from . import extsums
+        app = self.app
+        if not lizenz.frei(app.dir, "aktionen", "install_upload"):
+            return self._json({"error": "Dieser Bereich (%s) ist nur mit gültigem Lizenzschlüssel nutzbar." % lizenz.BEREICHE.get("aktionen", "aktionen"), "lizenz": True, "area": "aktionen"}, 403)
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = -1
+        if n <= 0 or n > extsums.UPLOAD_MAX:
+            return self._json({"error": "Die Datei fehlt oder ist größer als %d MB." % (extsums.UPLOAD_MAX // (1024 * 1024))}, 413)
+        try:
+            data = self.rfile.read(n)
+        except OSError:
+            return self._json({"error": "Die Datei kam nicht vollständig an."}, 400)
+        if len(data) != n:
+            return self._json({"error": "Die Datei kam nicht vollständig an."}, 400)
+        try:
+            from urllib.parse import unquote
+            info = app.upload_package(data, unquote(self.headers.get("X-Name") or ""))
+        except ApiError as e:
+            return self._json({"error": str(e)}, e.status)
+        self._json(info)
 
     def _api(self, method: str, path: str, q: Dict[str, List[str]], body: Dict[str, Any]) -> None:
         if not self._api_ok():

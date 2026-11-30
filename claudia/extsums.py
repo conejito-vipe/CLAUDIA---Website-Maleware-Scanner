@@ -327,3 +327,82 @@ def find_script(dirs: List[str]) -> str:
     """Shell-Skript, das die Prüfsummen aller Dateien in den Ordnern liefert (nur lesend)."""
     from .util import sq
     return "for d in %s; do [ -d \"$d\" ] && find \"$d\" -type f -size -2048k -print0 2>/dev/null | head -z -n 20000 | xargs -0 -r sha256sum 2>/dev/null; done" % " ".join(sq(d) for d in dirs)
+
+
+# ------------------------------------------------------------------------------------------------ 3.1.4: Paket vom PC hochladen
+UPLOAD_MAX = 60 * 1024 * 1024
+UPLOAD_TYPES = ("component", "module", "plugin", "package", "library", "template", "file", "language")
+_SAFE_EL = re.compile(r"^[A-Za-z0-9_.-]{1,100}\Z")
+
+
+def _element_of(root: ET.Element, typ: str) -> str:
+    """Kennung in #__extensions.element, so wie Joomla sie beim Installieren vergibt (nur zum Kontrollieren danach)."""
+    name = (root.findtext("name") or "").strip()
+    if typ == "package":
+        pn = (root.findtext("packagename") or "").strip()
+        return ("pkg_" + pn) if pn else ""
+    if typ == "plugin":
+        for f in root.iter("filename"):
+            if f.get("plugin"):
+                return f.get("plugin", "").strip()
+        return root.get("element", "").strip()
+    if typ == "library":
+        return (root.findtext("libraryname") or "").strip()
+    el = (root.findtext("element") or "").strip()
+    if el:
+        return el
+    if typ == "component":
+        n = re.sub(r"[^a-z0-9_]", "", name.lower().replace(" ", ""))
+        return n if n.startswith("com_") else ("com_" + n if n else "")
+    if typ == "module":
+        for f in root.iter("filename"):
+            if f.get("module"):
+                return f.get("module", "").strip()
+    if typ == "template":
+        return re.sub(r"[^a-z0-9_]", "", name.lower().replace(" ", "_"))
+    return ""
+
+
+def inspect_upload(data: bytes) -> Dict[str, Any]:
+    """Prüft ein vom PC gewähltes Erweiterungspaket, bevor es auf den Server geht: ZIP, keine Pfade nach außen, Joomla-Manifest oben im Paket.
+    Rückgabe: {sha256, size, type, name, version, element, group, files}. Wirft ValueError mit verständlicher Meldung."""
+    if not data:
+        raise ValueError("Die Datei ist leer.")
+    if len(data) > UPLOAD_MAX:
+        raise ValueError("Die Datei ist größer als %d MB." % (UPLOAD_MAX // (1024 * 1024)))
+    if data[:2] != b"PK":
+        head = data[:4000].decode("utf-8", "replace").lower()
+        if "<html" in head or "<!doctype" in head:
+            raise ValueError("Das ist keine ZIP-Datei, sondern eine Webseite (oft die Seite eines Bot-Schutzes statt des Pakets). Lade das Paket im Browser beim Hersteller herunter.")
+        raise ValueError("Das ist keine ZIP-Datei.")
+    try:
+        z = zipfile.ZipFile(io.BytesIO(data))
+        infos = z.infolist()
+    except (zipfile.BadZipFile, OSError, ValueError) as e:
+        raise ValueError("Die ZIP-Datei ist beschädigt (%s)." % type(e).__name__)
+    names = [i.filename.replace("\\", "/") for i in infos]
+    for n in names:
+        if n.startswith("/") or re.match(r"^[A-Za-z]:", n) or ".." in n.split("/"):
+            raise ValueError("Das Paket enthält einen Pfad außerhalb des Pakets (%s). Es wird nicht verwendet." % n[:80])
+    if sum(i.file_size for i in infos) > 8 * UPLOAD_MAX:
+        raise ValueError("Das Paket ist entpackt ungewöhnlich groß. Es wird nicht verwendet.")
+    tops = {n.split("/", 1)[0] for n in names if n}
+    prefix = (next(iter(tops)) + "/") if len(tops) == 1 and all("/" in n for n in names if n) else ""
+    root = None
+    for info in infos:
+        rel = info.filename.replace("\\", "/")[len(prefix):] if info.filename.replace("\\", "/").startswith(prefix) else ""
+        if not rel or "/" in rel or not rel.lower().endswith(".xml") or info.file_size > 400_000:
+            continue
+        cand = parse_xml(z.read(info))
+        if cand is not None and cand.tag == "extension" and cand.get("type", "").lower() in UPLOAD_TYPES:
+            root = cand
+            break
+    if root is None:
+        raise ValueError("Im Paket fehlt das Joomla-Manifest (XML-Datei mit <extension type=...>). Ist es das Installationspaket für Joomla?")
+    typ = root.get("type", "").lower()
+    version = (root.findtext("version") or "").strip()
+    element = _element_of(root, typ)
+    return {"sha256": hashlib.sha256(data).hexdigest(), "size": len(data), "type": typ, "name": (root.findtext("name") or "").strip()[:120],
+            "version": version[:40] if re.match(r"^[0-9A-Za-z._+-]{1,40}\Z", version) else "",
+            "element": element if _SAFE_EL.match(element or "") else "", "group": (root.get("group") or "").strip()[:60] if typ == "plugin" else "",
+            "files": len(names)}
