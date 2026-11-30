@@ -182,6 +182,46 @@ class JoomlaCheck(unittest.TestCase):
         self.assertIn("API", f.title)
         self.assertIn("Joomla-API (Web-Services) abschalten", f.detail)           # nennt die naheliegende Ursache
 
+    def test_healthcheck_401_is_fine(self):
+        res = run(FakeCtx(db=joomla_db(), probes=dict(GOOD, HEALTH=UA_OK)))
+        self.assertEqual(res.status, "ok", titles(res))
+        self.assertIn("Update-Schnittstelle antwortet", " ".join(res.findings[0].items))
+
+    def test_healthcheck_404_is_critical(self):
+        nf = "HTTP/2 404\ncontent-type: application/vnd.api+json; charset=utf-8\n"
+        ctx = FakeCtx(db=joomla_db(), probes=dict(GOOD, HEALTH=nf))
+        res = run(ctx)
+        self.assertEqual(res.status, "crit")
+        self.assertTrue(any("nicht gefunden" in t for t in titles(res)), titles(res))
+        self.assertTrue(any("/api/index.php/v1/joomlaupdate/healthcheck" in sc for sc in ctx.scripts))
+
+    def test_healthcheck_blocked_by_firewall(self):
+        res = run(FakeCtx(db=joomla_db(), probes=dict(GOOD, HEALTH=HTML_403)))
+        self.assertEqual(res.status, "crit")
+        self.assertTrue(any("Update-Schnittstelle wird abgewiesen" in t for t in titles(res)), titles(res))
+
+    def test_update_plugin_not_public_is_critical(self):
+        plugs = [{"folder": "webservices", "element": "joomlaupdate", "enabled": "1", "access": "2"}, {"folder": "webservices", "element": "content", "enabled": "1", "access": "1"},
+                 {"folder": "api-authentication", "element": "token", "enabled": "1", "access": "1"}]
+        res = run(FakeCtx(db=joomla_db(plugins=plugs), probes=GOOD))
+        self.assertEqual(res.status, "crit")
+        f = [x for x in res.findings if "nicht öffentlich" in x.title]
+        self.assertEqual(len(f), 1, titles(res))
+        self.assertIn("webservices/joomlaupdate", " ".join(f[0].items))
+
+    def test_token_authentication_off_is_named(self):
+        plugs = [{"folder": "webservices", "element": "joomlaupdate", "enabled": "1"}, {"folder": "api-authentication", "element": "token", "enabled": "0"},
+                 {"folder": "api-authentication", "element": "basic", "enabled": "1"}]
+        res = run(FakeCtx(db=joomla_db(plugins=plugs), probes=GOOD))
+        self.assertEqual(res.status, "crit")
+        self.assertIn("API-Authentifizierung - Token", res.findings[0].detail)
+
+    def test_health_verdict(self):
+        self.assertEqual(au.health_verdict({"code": "403", "ctype": "application/json"})[0], "ok")
+        self.assertEqual(au.health_verdict({"code": "404", "ctype": "application/json"})[0], "missing")
+        self.assertEqual(au.health_verdict({"code": "403", "ctype": "text/html"})[0], "blocked")
+        self.assertEqual(au.health_verdict({"code": "000", "ctype": ""})[0], "unreachable")
+
     def test_api_off_but_autoupdate_off_not_double_reported(self):
         plugs = [{"folder": "webservices", "element": "content", "enabled": "0"}]
         res = run(FakeCtx(db=joomla_db(params={"autoupdate": "0"}, plugins=plugs), probes=GOOD))

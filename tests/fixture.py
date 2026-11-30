@@ -304,7 +304,7 @@ CREATE TABLE j_wf_profiles (id INTEGER PRIMARY KEY, name TEXT, description TEXT,
 CREATE TABLE j_content (id INTEGER PRIMARY KEY, title TEXT, introtext TEXT, `fulltext` TEXT, state INTEGER, modified TEXT);
 CREATE TABLE j_modules (id INTEGER PRIMARY KEY, title TEXT, module TEXT, content TEXT, params TEXT, published INTEGER);
 CREATE TABLE j_template_styles (id INTEGER PRIMARY KEY, template TEXT, client_id INTEGER, home TEXT, title TEXT, params TEXT);
-CREATE TABLE j_extensions (extension_id INTEGER PRIMARY KEY, name TEXT, type TEXT, element TEXT, folder TEXT, client_id INTEGER, enabled INTEGER, manifest_cache TEXT, params TEXT, protected INTEGER DEFAULT 0);
+CREATE TABLE j_extensions (extension_id INTEGER PRIMARY KEY, name TEXT, type TEXT, element TEXT, folder TEXT, client_id INTEGER, enabled INTEGER, manifest_cache TEXT, params TEXT, protected INTEGER DEFAULT 0, access INTEGER DEFAULT 1);
 CREATE TABLE j_session (session_id TEXT, client_id INTEGER, guest INTEGER, time TEXT, data TEXT, userid INTEGER, username TEXT);
 CREATE TABLE j_action_logs (id INTEGER PRIMARY KEY, message_language_key TEXT, message TEXT, log_date TEXT, extension TEXT, user_id INTEGER, item_id INTEGER, ip_address TEXT);
 CREATE TABLE j_redirect_links (id INTEGER PRIMARY KEY, old_url TEXT, new_url TEXT, published INTEGER, created_date TEXT, referer TEXT);

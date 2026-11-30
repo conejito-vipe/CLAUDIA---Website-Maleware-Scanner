@@ -1,4 +1,6 @@
-"""Aktion 'API für automatische Joomla-Updates einschalten' (Angebot, Vorschau, Ausführung, Rückgängig-Datei, Schutz, Abbruch ohne Sicherung)."""
+"""Aktion 'API für automatische Joomla-Updates einschalten' (Angebot, Vorschau, Ausführung, Hinweisdatei ohne Ausschalt-Befehl, Zugriffsebene, Schutz, Abbruch ohne Sicherung).
+
+3.1.4: Die zwei Plugins des Update-Dienstes schaltet CLAUDIA nie aus, auch nicht über eine Rückgängig-Datei, über 'API abschalten' oder 'Erweiterungen ausschalten'."""
 import os
 import sys
 import tempfile
@@ -37,7 +39,8 @@ class Offer(unittest.TestCase):
 
     def test_has_undo_backup_and_risk(self):
         a = offer([{"sev": "crit", "title": TITLE, "items": []}])["enable_autoupdate_api"]
-        self.assertIn("rueckgaengig.sql", a["undo"])
+        self.assertIn("nie aus", a["undo"])
+        self.assertIn("extensions.sql.gz", a["undo"])
         self.assertEqual(a["sicherung"]["art"], "gezielt")
         self.assertEqual(a["risk"], "mittel")
         self.assertIn("Zielkonflikt", a["warning"])
@@ -48,8 +51,15 @@ class Offer(unittest.TestCase):
 
     def test_preview_shows_commands(self):
         txt = "\n".join(actions.commands_preview("enable_autoupdate_api", {}, CH))
-        self.assertIn("UPDATE #__extensions SET enabled = 1", txt)
-        self.assertIn("rueckgaengig.sql", txt)
+        self.assertIn("UPDATE #__extensions SET enabled = 1, access = 1", txt)
+        self.assertNotIn("SET enabled = 0", txt)
+        self.assertIn("joomlaupdate/healthcheck", txt)
+
+    def test_disable_previews_exclude_update_service(self):
+        txt = "\n".join(actions.commands_preview("disable_api", {}, CH))
+        self.assertIn("AND NOT (type = 'plugin' AND ((folder = 'webservices' AND element = 'joomlaupdate')", txt)
+        txt = "\n".join(actions.commands_preview("deactivate_extension", {"selected_pick": ["e:plugin/webservices/joomlaupdate"]}, CH))
+        self.assertIn("Update-Dienst", txt)
 
 
 class Run(unittest.TestCase):
@@ -61,7 +71,8 @@ class Run(unittest.TestCase):
         st = dict(q(w, "SELECT extension_id, enabled FROM j_extensions WHERE extension_id BETWEEN 801 AND 805"))
         self.assertEqual(st, {801: 1, 802: 1, 803: 0, 804: 0, 805: 0})                 # nur die zwei nötigen, keine weiteren API-Plugins
         txt = open(os.path.join(res["backup_dir"], "rueckgaengig.sql")).read()
-        self.assertIn("SET enabled = 0 WHERE extension_id IN (801,802)", txt.replace(", ", ","))
+        self.assertNotIn("UPDATE", txt)                                              # bewusst kein Befehl zum Ausschalten
+        self.assertIn("nie aus", txt)
         self.assertTrue(os.path.exists(os.path.join(res["backup_dir"], "extensions.sql.gz")))
 
     def test_no_tokens_created(self):
@@ -88,13 +99,45 @@ class Run(unittest.TestCase):
         self.assertFalse(res["ok"])
         self.assertEqual(q(w, "SELECT COUNT(*) FROM j_extensions WHERE extension_id IN (801,802) AND enabled=1")[0][0], 0)
 
-    def test_undo_file_restores_state(self):
+    def test_not_public_is_fixed(self):
         r, w = t2.world()
         q(w, INS)
+        q(w, "UPDATE j_extensions SET enabled = 1, access = 2 WHERE extension_id IN (801,802)")
         res = actions.run_action(r, w["site_rel"], "enable_autoupdate_api", {}, CH)
-        undo = open(os.path.join(res["backup_dir"], "rueckgaengig.sql")).read().split("\n", 1)[1]
-        q(w, undo)
-        self.assertEqual(q(w, "SELECT COUNT(*) FROM j_extensions WHERE extension_id IN (801,802) AND enabled=1")[0][0], 0)
+        self.assertTrue(res["ok"], res)
+        self.assertEqual(dict(q(w, "SELECT extension_id, access FROM j_extensions WHERE extension_id IN (801,802)")), {801: 1, 802: 1})
+
+
+class NeverDisable(unittest.TestCase):
+    """Keine Aktion darf die zwei Plugins des Update-Dienstes ausschalten."""
+
+    def on(self, w):
+        q(w, INS)
+        q(w, "UPDATE j_extensions SET enabled = 1")
+
+    def test_disable_api_keeps_them(self):
+        r, w = t2.world()
+        self.on(w)
+        res = actions.run_action(r, w["site_rel"], "disable_api", {}, CH)
+        self.assertTrue(res["ok"], res)
+        st = dict(q(w, "SELECT extension_id, enabled FROM j_extensions WHERE extension_id BETWEEN 801 AND 805"))
+        self.assertEqual((st[801], st[802], st[803], st[804]), (1, 1, 0, 0))
+        undo = open(os.path.join(res["backup_dir"], "rueckgaengig.sql")).read()
+        self.assertNotIn("801", undo)
+
+    def test_deactivate_extension_skips_them(self):
+        r, w = t2.world()
+        self.on(w)
+        res = actions.run_action(r, w["site_rel"], "deactivate_extension", {"selected_pick": ["e:plugin/webservices/joomlaupdate", "e:plugin/api-authentication/token", "e:plugin/system/fremd"]}, CH)
+        st = dict(q(w, "SELECT extension_id, enabled FROM j_extensions WHERE extension_id IN (801,802,805)"))
+        self.assertEqual(st, {801: 1, 802: 1, 805: 0}, res)
+        self.assertIn("Update-Dienst von Joomla", " ".join(s["output"] for s in res["steps"]))
+
+    def test_helper(self):
+        self.assertTrue(actions.never_disable("plugin", "webservices", "joomlaupdate"))
+        self.assertTrue(actions.never_disable("Plugin", "API-Authentication", "token"))
+        self.assertFalse(actions.never_disable("plugin", "user", "token"))
+        self.assertFalse(actions.never_disable("component", "", "joomlaupdate"))
 
 
 if __name__ == "__main__":

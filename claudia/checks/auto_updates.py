@@ -30,7 +30,7 @@ IDENT_RE = re.compile(r"^[A-Za-z0-9_]{1,64}\Z")
 STABLE = {"4", "stable"}
 
 Q_JOOMLAUPDATE = ("Einstellungen von Joomla-Update", "SELECT LEFT(params, 4000) AS p FROM #__extensions WHERE type = 'component' AND element = 'com_joomlaupdate'")
-Q_API = ("API-Plugins", "SELECT folder, element, enabled FROM #__extensions WHERE type = 'plugin' AND (folder = 'webservices' OR folder = 'api-authentication' OR (folder = 'user' AND element = 'token')) ORDER BY folder, element")
+Q_API = ("API-Plugins", "SELECT folder, element, enabled, access FROM #__extensions WHERE type = 'plugin' AND (folder = 'webservices' OR folder = 'api-authentication' OR (folder = 'user' AND element = 'token')) ORDER BY folder, element")
 Q_SITES = ("Update-Quellen", "SELECT name, location, enabled, last_check_timestamp AS ts FROM #__update_sites WHERE location LIKE '%update.joomla.org%' OR name LIKE 'Joomla%' LIMIT 10")
 Q_CORE = ("Bereitliegendes Kern-Update", "SELECT version FROM #__updates WHERE element = 'joomla' AND type = 'file' LIMIT 20")
 Q_LOG = ("Zuletzt protokollierte Updates", "SELECT log_date AS d, LEFT(message, 220) AS m FROM #__action_logs WHERE extension = 'com_joomlaupdate' ORDER BY id DESC LIMIT 5")
@@ -77,12 +77,36 @@ def probe_blocked(p: Dict[str, str]) -> bool:
     return p["code"] in ("401", "403", "406", "418", "429", "451", "503") or p["code"].startswith("5")
 
 
+HEALTH_PATH = "/api/index.php/v1/joomlaupdate/healthcheck"
+UPDATE_PLUGINS = ("webservices/joomlaupdate", "api-authentication/token")
+
+
 def api_state(plugs: List[Dict[str, Any]]) -> Dict[str, Any]:
     on = {"%s/%s" % (p.get("folder"), p.get("element")): str(p.get("enabled")) == "1" for p in plugs}
+    acc = {"%s/%s" % (p.get("folder"), p.get("element")): str(p.get("access") if p.get("access") is not None else "1").strip() for p in plugs}
     web = [k for k, v in on.items() if k.startswith("webservices/") and v]
     updplug = on.get("webservices/joomlaupdate")
     auth = [k for k, v in on.items() if k.startswith("api-authentication/") and v]
-    return {"items": ["%s: %s" % (k, "an" if v else "aus") for k, v in sorted(on.items())], "web_on": web, "update_plugin": updplug, "auth_on": auth, "any": bool(plugs)}
+    need_off = [k for k in UPDATE_PLUGINS if on.get(k) is False]
+    not_public = [k for k in UPDATE_PLUGINS if on.get(k) and acc.get(k, "1") not in ("1", "")]
+    items = ["%s: %s%s" % (k, "an" if v else "aus", "" if acc.get(k, "1") in ("1", "") else " (Zugriffsebene %s statt 1 = Öffentlich)" % clean_line(acc[k])[:6]) for k, v in sorted(on.items())]
+    return {"items": items, "web_on": web, "update_plugin": updplug, "auth_on": auth, "any": bool(plugs), "need_off": need_off, "not_public": not_public,
+            "token_auth": on.get("api-authentication/token")}
+
+
+def health_verdict(p: Dict[str, str]) -> Tuple[str, str]:
+    """Antwort der Prüfadresse des Update-Dienstes: 401/403 von Joomla (JSON) = Schnittstelle vorhanden, 404 = fehlt (Plugin aus oder nicht geladen)."""
+    code, ct = p.get("code") or "000", p.get("ctype") or ""
+    shown = "HTTP %s (%s)" % (code, ct or "ohne Art")
+    if code == "000":
+        return "unreachable", "%s: der Server erreicht seine eigene Adresse nicht" % HEALTH_PATH
+    if probe_blocked(p):
+        return "blocked", "%s: %s, die Antwort kommt nicht von Joomla (Firewall oder Webserver-Regel davor)" % (HEALTH_PATH, shown)
+    if code in ("401", "403", "200"):
+        return "ok", "%s: %s, die Update-Schnittstelle ist vorhanden" % (HEALTH_PATH, shown)
+    if code == "404":
+        return "missing", "%s: %s, die Update-Schnittstelle fehlt" % (HEALTH_PATH, shown)
+    return "unknown", "%s: %s" % (HEALTH_PATH, shown)
 
 
 def fw_params(rows: List[Dict[str, Any]]) -> List[str]:
@@ -147,7 +171,7 @@ def fw_log_hits(ctx, db, patterns: List[str]) -> List[str]:
 @check(
     "auto_updates", G, "Laufen die automatischen Updates wirklich?",
     "Ist die Update-Automatik eingeschaltet, erreichbar und durch nichts gebremst (Joomla: API, Update-Quelle, Firewall; WordPress: Cron)?",
-    what="Joomla ab 5.4: liest die Einstellung 'Automatische Updates' und die Update-Quelle, prüft die API-Plugins, die der Update-Dienst von joomla.org braucht, ob die Update-Quelle eingeschaltet ist, "
+    what="Joomla ab 5.4: liest die Einstellung 'Automatische Updates' und die Update-Quelle, prüft die API-Plugins, die der Update-Dienst von joomla.org braucht (eingeschaltet und Zugriffsebene 'Öffentlich'), ruft die Prüfadresse des Update-Dienstes (/api/index.php/v1/joomlaupdate/healthcheck) einmal auf (401/403 = vorhanden, 404 = fehlt), ob die Update-Quelle eingeschaltet ist, "
          "ob ein Kern-Update bereitliegt, das nicht installiert wurde, und ruft den Ordner /api der eigenen Seite einmal mit und einmal ohne Browser-Kennung auf (nur Statuscode und Art der Antwort). "
          "Erkennt eine Firewall-Erweiterung (z. B. HTProtect, Admin Tools) und zeigt deren Einstellungen und Protokoll-Einträge zu /api. WordPress: prüft den WP-Cron (läuft er? ist wp-cron.php erreichbar?) und "
          "Versionsverwaltung im Ordner, die Updates unterbindet.",
@@ -261,7 +285,7 @@ def _joomla(ctx, res):
         # ---- API-Plugins
         if not api["any"]:
             notes.append("API-Plugins (keine gefunden)")
-        elif not api["web_on"] or not api["auth_on"] or api["update_plugin"] is False:
+        elif not api["web_on"] or not api["auth_on"] or api["need_off"]:
             if enabled is not False:
                 problems.append("api")
                 miss = []
@@ -271,6 +295,8 @@ def _joomla(ctx, res):
                     miss.append("das Plugin 'Web Services - Joomla-Update' ist aus")
                 if not api["auth_on"]:
                     miss.append("keine API-Authentifizierung ist eingeschaltet")
+                elif api["token_auth"] is False:
+                    miss.append("das Plugin 'API-Authentifizierung - Token' ist aus")
                 res.add("crit", "Die Joomla-API ist (teilweise) ausgeschaltet: automatische Updates können nicht laufen",
                         "Der Update-Dienst von joomla.org stößt die Updates über die API deiner Seite an. Ohne die zugehörigen Plugins kommt keine Anfrage an. Häufige Ursache: die API wurde aus Sicherheitsgründen "
                         "abgeschaltet (auch durch die Aktion 'Joomla-API (Web-Services) abschalten' in diesem Programm oder durch eine Sicherheits-Erweiterung). Joomla-Update im Backend funktioniert trotzdem, daher fällt es nicht auf. "
@@ -279,6 +305,13 @@ def _joomla(ctx, res):
                                       "Das Programm kann es mit der Aktion 'API für automatische Joomla-Updates einschalten' tun (Sicherung und Rückweg inklusive).")
         else:
             checked.append("API-Plugins für den Update-Dienst sind eingeschaltet")
+        if api["not_public"] and enabled is not False:
+            problems.append("zugriff")
+            res.add("crit", "Ein Plugin des Update-Dienstes ist nicht öffentlich: automatische Updates können nicht laufen",
+                    "Die Plugins 'Web Services - Joomla-Update' und 'API-Authentifizierung - Token' müssen die Zugriffsebene 'Öffentlich' haben. Mit einer anderen Ebene (z. B. 'Registriert') lädt Joomla sie "
+                    "für die Anfrage des Update-Dienstes nicht, und die Update-Schnittstelle antwortet mit 'nicht gefunden'.",
+                    [x for x in api["items"] if x.split(":")[0] in api["not_public"]],
+                    "Backend -> System -> Plugins -> das Plugin öffnen -> Zugriffsebene 'Öffentlich' -> Speichern. Das Programm kann es mit der Aktion 'API für automatische Joomla-Updates einschalten' tun.")
 
         # ---- Update-Quelle eingeschaltet / zuletzt geprüft
         sites = fetch(db, Q_SITES[1]) or []
@@ -326,13 +359,13 @@ def _joomla(ctx, res):
         notes.append("Aufrufe der eigenen Seite (keine Webadresse angegeben)")
     else:
         script = ("command -v curl >/dev/null 2>&1 || { echo '@@NOCURL'; exit 0; }\n" + curl_block("API_CURL", host, "/api/index.php/v1/") + curl_block("API_BROWSER", host, "/api/index.php/v1/", BROWSER_UA)
-                  + curl_block("HOME", host, "/", BROWSER_UA))
+                  + curl_block("HOME", host, "/", BROWSER_UA) + curl_block("HEALTH", host, HEALTH_PATH))
         out = ctx.sh(script, timeout=90, raw="auto_updates_aufrufe").out
         if "@@NOCURL" in out:
             notes.append("Aufrufe der eigenen Seite (auf dem Server fehlt curl)")
         else:
             sec = split_sections(out)
-            probes = {k: parse_probe(sec.get(k, "")) for k in ("API_CURL", "API_BROWSER", "HOME")}
+            probes = {k: parse_probe(sec.get(k, "")) for k in ("API_CURL", "API_BROWSER", "HOME", "HEALTH")}
     if probes:
         a1, a2, home = probes["API_CURL"], probes["API_BROWSER"], probes["HOME"]
         items = ["/api ohne Browser-Kennung: HTTP %s (%s)" % (a1["code"], a1["ctype"] or "ohne Art"), "/api mit Browser-Kennung: HTTP %s (%s)" % (a2["code"], a2["ctype"] or "ohne Art"),
@@ -361,6 +394,21 @@ def _joomla(ctx, res):
             notes.append("Erreichbarkeit von /api (der Server erreicht seine eigene Adresse nicht; das kommt bei manchen Hostern vor)")
         else:
             checked.append("/api antwortet von Joomla selbst (HTTP %s/%s)" % (a1["code"], a2["code"]))
+        hstate, htext = health_verdict(probes.get("HEALTH") or {"code": "000", "ctype": ""})
+        if hstate == "missing" and enabled is not False:
+            problems.append("health")
+            res.add("crit", "Die Update-Schnittstelle von Joomla meldet 'nicht gefunden' (HTTP 404)",
+                    "Der Update-Dienst von joomla.org ruft %s auf. Kommt von Joomla 404 statt 401 oder 403 zurück, ist die Schnittstelle nicht geladen: das Plugin 'Web Services - Joomla-Update' "
+                    "ist aus, nicht öffentlich oder durch eine Erweiterung verdrängt. Die Anmeldung beim Update-Dienst schlägt dann mit 'Resource not found' fehl." % HEALTH_PATH,
+                    items + [htext], "Backend -> System -> Plugins -> 'Web Services - Joomla-Update' und 'API-Authentifizierung - Token' einschalten, Zugriffsebene 'Öffentlich', danach Cache leeren. "
+                                     "Das Programm kann die Plugins mit der Aktion 'API für automatische Joomla-Updates einschalten' einschalten.")
+        elif hstate == "ok":
+            checked.append("Update-Schnittstelle antwortet von außen (%s)" % htext.split(": ", 1)[1].split(",")[0])
+        elif hstate == "blocked" and "ua" not in problems and "apiblock" not in problems:
+            problems.append("healthblock")
+            res.add("crit", "Die Update-Schnittstelle wird abgewiesen, bevor Joomla antwortet",
+                    "Die Prüfadresse des Update-Dienstes wird von einer Firewall oder Webserver-Regel abgewiesen. Damit erreicht der Update-Dienst die Seite nicht.", items + [htext],
+                    "Sperre für /api/index.php/v1/joomlaupdate aufheben bzw. den Update-Dienst von joomla.org zulassen, danach diese Prüfung wiederholen.")
         if cf and "ua" not in problems and "apiblock" not in problems:
             notes.append("Cloudflare erkannt: der Bot-Schutz ('Bot Fight Mode') kann den Update-Dienst von joomla.org mit HTTP 403 abweisen, ohne dass es sich von hier zeigt")
 

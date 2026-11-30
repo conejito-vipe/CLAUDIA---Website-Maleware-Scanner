@@ -260,7 +260,7 @@ ACTIONS: Dict[str, Dict[str, Any]] = {
         "title": "Verwundbare Erweiterung ausschalten",
         "summary": "Schaltet die ausgewählten Erweiterungen mit bekannter Sicherheitslücke in der Datenbank aus (Joomla). Die Dateien bleiben liegen und lassen sich später wieder einschalten. "
                    "Das ist die schnelle Notlösung, bis ein Update verfügbar ist.",
-        "warning": "Funktionen der Erweiterung fallen aus (Seiten, Formulare, Module). Kern, Anmelde- und Zwei-Faktor-Erweiterungen und erkannte Sicherheits- und Sicherungs-Erweiterungen werden nie ausgeschaltet. "
+        "warning": "Funktionen der Erweiterung fallen aus (Seiten, Formulare, Module). Kern, Anmelde- und Zwei-Faktor-Erweiterungen, erkannte Sicherheits- und Sicherungs-Erweiterungen und die zwei Plugins des Joomla-Update-Dienstes werden nie ausgeschaltet. "
                    "Eine ausgeschaltete Erweiterung mit Lücke liegt weiterhin als Datei da: Aktualisieren oder deinstallieren bleibt nötig.",
         "risk": "mittel", "backup": False, "needs_php": False, "pick": True,
         "undo": "Datei rueckgaengig.sql im Sicherungsordner enthält die genauen Befehle (UPDATE ... SET enabled = 1), oder im Backend unter System -> Verwalten -> Erweiterungen einschalten.",
@@ -268,7 +268,7 @@ ACTIONS: Dict[str, Dict[str, Any]] = {
     "disable_api": {
         "title": "Joomla-API (Web-Services) abschalten",
         "summary": "Schaltet in der Datenbank die Plugins der Joomla-Programmierschnittstelle aus: alle Web-Services-Plugins, 'Benutzer - Joomla API-Token' und die API-Authentifizierung. "
-                   "Danach nimmt die Seite keine Anfragen an /api mehr an. Tokens und Dateien bleiben unverändert.",
+                   "Danach nimmt die Seite keine Anfragen an /api mehr an, außer denen des Update-Dienstes von joomla.org. Tokens und Dateien bleiben unverändert.",
         "warning": "Wenn du die API nutzt (Apps, Anbindungen an andere Systeme, Headless-Betrieb), funktionieren diese danach nicht mehr. Normale Seiten und das Backend sind nicht betroffen. "
                    "Die zwei Plugins, die der Update-Dienst für die automatischen Core-Updates braucht ('Web Services - Joomla-Update' und 'API-Authentifizierung - Token'), bleiben an, damit die Automatik weiter läuft. "
                    "Vorher wird die Tabelle extensions gesichert und geprüft, die genauen Rückgängig-Befehle werden als Datei gespeichert. Gelöscht wird nichts.",
@@ -280,9 +280,10 @@ ACTIONS: Dict[str, Dict[str, Any]] = {
         "summary": "Schaltet in der Datenbank genau zwei Plugins ein, die der Update-Dienst von joomla.org für die automatischen Core-Updates braucht, falls sie aus sind: 'Web Services - Joomla-Update' und "
                    "'API-Authentifizierung - Token'. Sonst wird nichts geändert; die Einstellung 'Automatische Updates' selbst bleibt unverändert (Backend -> System -> Joomla-Aktualisierung -> Optionen).",
         "warning": "Die Seite nimmt danach wieder Anfragen an /api an (wie vor dem Abschalten). Wurde die API aus Sicherheitsgründen abgeschaltet, ist das ein Zielkonflikt: Ab Joomla 5.4 braucht die Update-Automatik diese Schnittstelle. "
-                   "Es werden keine Tokens angelegt und keine weiteren API-Plugins eingeschaltet. Vorher wird die Tabelle extensions gesichert und geprüft, die genauen Rückgängig-Befehle werden als Datei gespeichert.",
+                   "Es werden keine Tokens angelegt und keine weiteren API-Plugins eingeschaltet. Steht die Zugriffsebene eines der beiden Plugins nicht auf 'Öffentlich', wird sie darauf gesetzt. Vorher wird die Tabelle extensions gesichert und geprüft. "
+                   "Danach ruft das Programm die Prüfadresse des Update-Dienstes einmal von außen auf. Einen Befehl zum Wieder-Ausschalten gibt es bewusst nicht: CLAUDIA schaltet diese Plugins nie aus.",
         "risk": "mittel", "backup": False, "needs_php": False,
-        "undo": "Datei rueckgaengig.sql im Sicherungsordner enthält die genauen Befehle (UPDATE ... SET enabled = 0), oder im Backend unter System -> Verwalten -> Plugins die beiden Plugins wieder ausschalten.",
+        "undo": "Bewusst ohne Rückweg zum Ausschalten: Ohne diese beiden Plugins laufen die automatischen Joomla-Updates nicht, deshalb schaltet CLAUDIA sie nie aus. Der alte Stand liegt als extensions.sql.gz im Sicherungsordner.",
     },
     "wp_deactivate_plugin": {
         "title": "Verwundbares Plugin ausschalten",
@@ -417,7 +418,7 @@ SICHERUNG: Dict[str, Tuple[str, str]] = {
     "revoke_tokens": ("gezielt", "Gezielt: Nur die Tabelle mit den Tokens bzw. Anwendungs-Passwörtern wird vorher gesichert."),
     "end_sessions": ("keine", "Keine nötig: Sitzungen sind kurzlebig und werden bei der nächsten Anmeldung neu angelegt."),
     "disable_api": ("gezielt", "Gezielt: Nur die Tabelle extensions wird vorher gesichert, dazu die Datei rueckgaengig.sql."),
-    "enable_autoupdate_api": ("gezielt", "Gezielt: Nur die Tabelle extensions wird vorher gesichert, dazu die Datei rueckgaengig.sql."),
+    "enable_autoupdate_api": ("gezielt", "Gezielt: Nur die Tabelle extensions wird vorher gesichert."),
     "deactivate_extension": ("gezielt", "Gezielt: Nur die Tabelle extensions wird vorher gesichert, dazu die Datei rueckgaengig.sql mit den alten Werten."),
     "wp_deactivate_plugin": ("gezielt", "Gezielt: Nur die Tabelle options wird vorher gesichert, dazu die Datei rueckgaengig.txt mit den Befehlen zum Wiedereinschalten."),
 }
@@ -1612,11 +1613,12 @@ def commands_preview(aid: str, params: Dict[str, Any], choices: List[Dict[str, A
     if aid == "enable_autoupdate_api":
         return ["SELECT extension_id, folder, element, enabled FROM #__extensions WHERE type = 'plugin' AND enabled = 0 AND (%s);" % AUTOUPDATE_PLUGIN_SQL,
                 "Sicherung: mysqldump <Datenbank> <Präfix>extensions | gzip > ~/claudia-sicherung-api-<datum>/extensions.sql.gz   (wird geprüft)",
-                "rueckgaengig.sql schreiben: UPDATE #__extensions SET enabled = 0 WHERE extension_id IN (<die jetzt ausgeschalteten>);",
-                "UPDATE #__extensions SET enabled = 1 WHERE extension_id IN (<geprüfte Auswahl>);",
-                "-- Kontrolle: Anzahl noch ausgeschalteter = 0"]
+                "UPDATE #__extensions SET enabled = 1, access = 1 WHERE extension_id IN (<geprüfte Auswahl>);",
+                "-- Kontrolle: Anzahl noch ausgeschalteter = 0",
+                "curl -s -o /dev/null -w '%%{http_code}' https://<Seite>%s   (Kontrolle von außen: 401/403 = Schnittstelle da, 404 = fehlt)" % HEALTH_PATH]
     if aid == "disable_api":
-        return ["SELECT extension_id, folder, element, enabled FROM #__extensions WHERE type = 'plugin' AND enabled = 1 AND (%s);" % API_PLUGIN_SQL,
+        return ["SELECT extension_id, folder, element, enabled FROM #__extensions WHERE type = 'plugin' AND enabled = 1 AND protected = 0 AND (%s) AND NOT (%s);" % (API_PLUGIN_SQL, NEVER_DISABLE_SQL),
+                "-- Bleiben immer an (werden nie ausgeschaltet): Web Services - Joomla-Update und API-Authentifizierung - Token (Update-Dienst von joomla.org)",
                 "Sicherung: mysqldump <Datenbank> <Präfix>extensions | gzip > ~/claudia-sicherung-api-<datum>/extensions.sql.gz   (wird geprüft)",
                 "rueckgaengig.sql schreiben: UPDATE #__extensions SET enabled = 1 WHERE extension_id IN (<die jetzt eingeschalteten>);",
                 "UPDATE #__extensions SET enabled = 0 WHERE extension_id IN (<geprüfte Auswahl>) AND protected = 0;",
@@ -1626,10 +1628,10 @@ def commands_preview(aid: str, params: Dict[str, Any], choices: List[Dict[str, A
         if not keys:
             raise ActionError("Keine Erweiterungen ausgewählt.")
         return ["SELECT extension_id, type, folder, element, enabled, protected, name FROM #__extensions WHERE <Typ, Gruppe und Name der Auswahl: %s>;" % ", ".join(keys[:6]),
-                "-- Geschützt (wird übersprungen): vom System geschützt, Joomla-Kern, Anmelde-/Zwei-Faktor-Erweiterungen, erkannte Sicherheits- und Sicherungs-Erweiterungen",
+                "-- Geschützt (wird übersprungen): vom System geschützt, Joomla-Kern, Anmelde-/Zwei-Faktor-Erweiterungen, erkannte Sicherheits- und Sicherungs-Erweiterungen, Update-Dienst von Joomla (Web Services - Joomla-Update, API-Authentifizierung - Token)",
                 "Sicherung: mysqldump <Datenbank> <Präfix>extensions | gzip > ~/claudia-sicherung-erweiterungen-<datum>/extensions.sql.gz   (wird geprüft)",
                 "rueckgaengig.sql schreiben: UPDATE #__extensions SET enabled = 1 WHERE extension_id IN (<die jetzt eingeschalteten>);",
-                "UPDATE #__extensions SET enabled = 0 WHERE extension_id IN (<geprüfte Auswahl>) AND protected = 0;", "-- Kontrolle: Anzahl noch eingeschalteter = 0"]
+                "UPDATE #__extensions SET enabled = 0 WHERE extension_id IN (<geprüfte Auswahl>) AND protected = 0 AND NOT (<Update-Dienst>);", "-- Kontrolle: Anzahl noch eingeschalteter = 0"]
     if aid == "wp_deactivate_plugin":
         slugs = [k for k in _picked(params, "p") if SLUG_RE.match(k)]
         if not slugs:
@@ -1967,10 +1969,10 @@ def run_action(runner: Runner, site_dir: str, aid: str, params: Dict[str, Any], 
             _run_end_sessions(runner, site_dir, log, result)
             return finish(result)
         if aid == "disable_api":
-            _run_disable_api(runner, site_dir, log, result)
+            _run_disable_api(runner, site_dir, log, result, context)
             return finish(result)
         if aid == "enable_autoupdate_api":
-            _run_enable_autoupdate_api(runner, site_dir, log, result)
+            _run_enable_autoupdate_api(runner, site_dir, log, result, context)
             return finish(result)
         if aid == "deactivate_extension":
             _run_deactivate_joomla(runner, site_dir, params, log, result)
@@ -3845,46 +3847,113 @@ API_PLUGIN_SQL = "folder = 'webservices' OR (folder = 'user' AND element = 'toke
 
 AUTOUPDATE_PLUGIN_SQL = "(folder = 'webservices' AND element = 'joomlaupdate') OR (folder = 'api-authentication' AND element = 'token')"
 
+# Diese beiden Plugins schaltet CLAUDIA NIE aus (keine Aktion, kein Rückgängig-Befehl): ohne sie laufen die automatischen Joomla-Updates nicht.
+NEVER_DISABLE_SQL = "type = 'plugin' AND (%s)" % AUTOUPDATE_PLUGIN_SQL
+NEVER_DISABLE = {("plugin", "webservices", "joomlaupdate"), ("plugin", "api-authentication", "token")}
+HEALTH_PATH = "/api/index.php/v1/joomlaupdate/healthcheck"
 
-def _run_enable_autoupdate_api(runner, site_dir: str, log, result: Dict[str, Any]) -> None:
-    """Die zwei Plugins einschalten, die der Update-Dienst von joomla.org braucht (nur falls aus). Mit Sicherung und rueckgaengig.sql."""
+
+def never_disable(typ: str, folder: str, element: str) -> bool:
+    return (str(typ).lower(), str(folder).lower(), str(element).lower()) in NEVER_DISABLE
+
+
+def _host_of(url: str) -> str:
+    from urllib.parse import urlparse
+    u = (url or "").strip()
+    if u and "//" not in u:
+        u = "https://" + u
+    h = (urlparse(u).hostname or "").lower()
+    return h if re.match(r"^[a-z0-9]([a-z0-9.-]{0,251}[a-z0-9])?\Z", h) else ""
+
+
+def _healthcheck(runner, site_dir: str, url: str, log) -> str:
+    """Ruft die Prüfadresse des Update-Dienstes einmal von außen auf (nur Statuscode und Art der Antwort). Rückgabe: ok | missing | blocked | unreachable | unknown."""
+    from .checks.auto_updates import health_verdict, parse_probe
+    host = _host_of(url)
+    if not host:
+        log("Update-Schnittstelle von außen prüfen", True, "übersprungen (keine Webadresse angegeben)")
+        return "unknown"
+    r = runner.sh(site_dir, "curl -s -m 12 -o /dev/null -D - %s 2>/dev/null | tr -d '\\r' | grep -iE '^(HTTP/|content-type:|server:)' | head -6" % sq("https://%s%s" % (host, HEALTH_PATH)), 30)
+    state, text = health_verdict(parse_probe(r.out))
+    log("Update-Schnittstelle von außen prüfen", state in ("ok", "unreachable", "unknown"), text)
+    return state
+
+
+def _firewall_note(runner, site_dir: str, cfg, pw: str) -> str:
+    """Name einer erkannten Firewall-Erweiterung, die /api zusätzlich sperren kann (leer, wenn keine)."""
+    try:
+        from .checks.security_ext import load_tools
+        tools = [t for t in load_tools().get("joomla", []) if not t.get("background")]
+    except Exception:                                                # noqa: BLE001
+        return ""
+    els = sorted({re.sub(r"^(com|plg|mod)_", "", p.lower()) for t in tools for p in t.get("paths", []) if re.match(r"^[A-Za-z0-9_]{1,64}\Z", p)})
+    if not els:
+        return ""
+    rows = _sql_rows(runner, site_dir, cfg, pw, "SELECT DISTINCT element FROM #__extensions WHERE enabled = 1 AND (%s) LIMIT 10" % " OR ".join("element LIKE '%%%s%%'" % e for e in els))
+    found = [re.sub(r"^(com|plg|mod)_", "", str(x[0]).lower()) for x in rows if x]
+    names = [t["name"].split(" - ")[0] for t in tools
+             if any(re.sub(r"^(com|plg|mod)_", "", p.lower()) in f for p in t.get("paths", []) for f in found)]
+    return ", ".join(dict.fromkeys(names))
+
+
+def _run_enable_autoupdate_api(runner, site_dir: str, log, result: Dict[str, Any], context: Optional[Dict[str, Any]] = None) -> None:
+    """Die zwei Plugins einschalten, die der Update-Dienst von joomla.org braucht (nur falls aus oder nicht öffentlich). Mit Sicherung. Bewusst ohne Befehl zum Wieder-Ausschalten:
+    CLAUDIA schaltet diese Plugins nie aus. Danach einmal die Prüfadresse von außen aufrufen."""
     cfg, cms = _read_cfg_site(runner, site_dir)
     if cms == "wordpress":
         raise ActionError("Diese Aktion gibt es nur für Joomla.")
     pw = str(cfg.get("password", "")) + "\n"
     prefix = str(cfg.get("dbprefix", "jos_"))
-    rows = _sql_rows(runner, site_dir, cfg, pw, "SELECT extension_id, IFNULL(folder, ''), element FROM #__extensions WHERE type = 'plugin' AND enabled = 0 AND (%s)" % AUTOUPDATE_PLUGIN_SQL)
+    url = str((context or {}).get("url") or "")
+    rows = _sql_rows(runner, site_dir, cfg, pw, "SELECT extension_id, IFNULL(folder, ''), element FROM #__extensions WHERE type = 'plugin' AND (enabled = 0 OR access <> 1) AND (%s)" % AUTOUPDATE_PLUGIN_SQL)
     todo = [(int(x[0]), "%s/%s" % (x[1], x[2])) for x in rows if len(x) >= 3 and digits(x[0])]
-    log("Ausgeschaltete Plugins für die Update-Automatik suchen", True, ", ".join("%s (#%d)" % (n, i) for i, n in todo) or "keine")
+    log("Ausgeschaltete oder nicht öffentliche Plugins für die Update-Automatik suchen", True, ", ".join("%s (#%d)" % (n, i) for i, n in todo) or "keine")
+    fw = _firewall_note(runner, site_dir, cfg, pw)
+    if fw:
+        log("Firewall-Erweiterung erkannt", True, "%s: sie kann /api zusätzlich sperren, auch wenn die Plugins an sind. Die Kontrolle von außen zeigt es." % fw)
     if not todo:
+        state = _healthcheck(runner, site_dir, url, log)
         result["ok"] = True
-        result["message"] = "Es gibt nichts einzuschalten: Die beiden Plugins sind schon an."
+        result["message"] = "Es gibt nichts einzuschalten: Die beiden Plugins sind schon an und öffentlich." + _health_hint(state, fw)
         return
     ids = [i for i, _ in todo]
     out = _dump_for_change(runner, site_dir, cfg, pw, "api", [prefix + "extensions"], "extensions.sql.gz", log)
     result["backup_dir"] = out
     r = runner.sh(site_dir, "cat > %s/rueckgaengig.sql" % sq(out), 30,
-                  stdin="-- CLAUDIA: schaltet die Plugins wieder aus (mit mysql oder phpMyAdmin ausführen)\nUPDATE %sextensions SET enabled = 0 WHERE extension_id IN (%s);\n" % (prefix, _sql_ints(ids)))
-    log("Rückgängig-Datei schreiben", r.rc == 0, "rueckgaengig.sql im Sicherungsordner")
+                  stdin="-- CLAUDIA: Bewusst ohne Befehl zum Wieder-Ausschalten.\n-- Die Plugins 'Web Services - Joomla-Update' und 'API-Authentifizierung - Token' braucht der Update-Dienst von joomla.org;\n"
+                        "-- CLAUDIA schaltet sie nie aus. Der alte Stand liegt als extensions.sql.gz in diesem Ordner.\n")
+    log("Hinweisdatei schreiben", r.rc == 0, "rueckgaengig.sql im Sicherungsordner (ohne Befehl zum Ausschalten)")
     if r.rc != 0:
-        raise ActionError("Die Rückgängig-Datei konnte nicht geschrieben werden. Es wurde nichts geändert.")
-    _sql_exec(runner, site_dir, cfg, pw, "UPDATE #__extensions SET enabled = 1 WHERE extension_id IN (%s)" % _sql_ints(ids), log, "Plugins einschalten")
-    rest = _sql_rows(runner, site_dir, cfg, pw, "SELECT COUNT(*) FROM #__extensions WHERE extension_id IN (%s) AND enabled = 0" % _sql_ints(ids))
+        raise ActionError("Die Hinweisdatei konnte nicht geschrieben werden. Es wurde nichts geändert.")
+    _sql_exec(runner, site_dir, cfg, pw, "UPDATE #__extensions SET enabled = 1, access = 1 WHERE extension_id IN (%s)" % _sql_ints(ids), log, "Plugins einschalten")
+    rest = _sql_rows(runner, site_dir, cfg, pw, "SELECT COUNT(*) FROM #__extensions WHERE extension_id IN (%s) AND (enabled = 0 OR access <> 1)" % _sql_ints(ids))
     ok = bool(rest and rest[0] and rest[0][0] == "0")
-    log("Kontrolle", ok, "Noch ausgeschaltet: %s" % (rest[0][0] if rest and rest[0] else "?"))
+    log("Kontrolle", ok, "Noch aus oder nicht öffentlich: %s" % (rest[0][0] if rest and rest[0] else "?"))
+    state = _healthcheck(runner, site_dir, url, log) if ok else "unknown"
     result["ok"] = ok
-    result["message"] = ("%d Plugin(s) eingeschaltet. Prüfe danach im Backend unter System -> Joomla-Aktualisierung -> Optionen, dass 'Automatische Updates' auf Ja steht, und leere ggf. den Cache. Rückgängig: rueckgaengig.sql in %s" % (len(ids), out)) if ok else ""
+    result["message"] = ("%d Plugin(s) eingeschaltet. Prüfe danach im Backend unter System -> Joomla-Aktualisierung -> Optionen, dass 'Automatische Updates' auf Ja steht, und leere ggf. den Cache. Sicherung: %s" % (len(ids), out)
+                         + _health_hint(state, fw)) if ok else ""
 
 
-def _run_disable_api(runner, site_dir: str, log, result: Dict[str, Any]) -> None:
+def _health_hint(state: str, fw: str) -> str:
+    if state == "ok":
+        return " Kontrolle von außen: Die Update-Schnittstelle antwortet."
+    if state == "missing":
+        return (" Kontrolle von außen: Die Update-Schnittstelle meldet 'nicht gefunden' (404). Cache leeren (Backend -> System -> Cache leeren) und die Prüfung 'Laufen die automatischen Updates wirklich?' wiederholen.")
+    if state == "blocked":
+        return (" Kontrolle von außen: Etwas vor Joomla weist die Anfrage ab%s. Die Sperre für /api aufheben." % ((" (vermutlich %s)" % fw) if fw else ""))
+    return ""
+
+
+def _run_disable_api(runner, site_dir: str, log, result: Dict[str, Any], context: Optional[Dict[str, Any]] = None) -> None:
     """Joomla-API abschalten: Web-Services-, API-Token- und API-Authentifizierungs-Plugins auf enabled = 0. Die zwei Plugins des Update-Dienstes (AUTOUPDATE_PLUGIN_SQL) bleiben an, damit die automatischen Core-Updates weiter laufen. Mit Sicherung und rueckgaengig.sql."""
     cfg, cms = _read_cfg_site(runner, site_dir)
     if cms == "wordpress":
         raise ActionError("Diese Aktion gibt es nur für Joomla.")
     pw = str(cfg.get("password", "")) + "\n"
     prefix = str(cfg.get("dbprefix", "jos_"))
-    rows = _sql_rows(runner, site_dir, cfg, pw, "SELECT extension_id, IFNULL(folder, ''), element FROM #__extensions WHERE type = 'plugin' AND enabled = 1 AND protected = 0 AND (%s) AND NOT (%s)" % (API_PLUGIN_SQL, AUTOUPDATE_PLUGIN_SQL))
-    todo = [(int(x[0]), "%s/%s" % (x[1], x[2])) for x in rows if len(x) >= 3 and digits(x[0])]
+    rows = _sql_rows(runner, site_dir, cfg, pw, "SELECT extension_id, IFNULL(folder, ''), element FROM #__extensions WHERE type = 'plugin' AND enabled = 1 AND protected = 0 AND (%s) AND NOT (%s)" % (API_PLUGIN_SQL, NEVER_DISABLE_SQL))
+    todo = [(int(x[0]), "%s/%s" % (x[1], x[2])) for x in rows if len(x) >= 3 and digits(x[0]) and not never_disable("plugin", x[1], x[2])]
     log("Eingeschaltete API-Plugins suchen", True, ", ".join("%s (#%d)" % (n, i) for i, n in todo) or "keine")
     if not todo:
         result["ok"] = True
@@ -3898,7 +3967,7 @@ def _run_disable_api(runner, site_dir: str, log, result: Dict[str, Any]) -> None
     log("Rückgängig-Datei schreiben", r.rc == 0, "rueckgaengig.sql im Sicherungsordner")
     if r.rc != 0:
         raise ActionError("Die Rückgängig-Datei konnte nicht geschrieben werden. Es wurde nichts geändert.")
-    _sql_exec(runner, site_dir, cfg, pw, "UPDATE #__extensions SET enabled = 0 WHERE extension_id IN (%s) AND protected = 0" % _sql_ints(ids), log, "API-Plugins ausschalten")
+    _sql_exec(runner, site_dir, cfg, pw, "UPDATE #__extensions SET enabled = 0 WHERE extension_id IN (%s) AND protected = 0 AND NOT (%s)" % (_sql_ints(ids), NEVER_DISABLE_SQL), log, "API-Plugins ausschalten")
     rest = _sql_rows(runner, site_dir, cfg, pw, "SELECT COUNT(*) FROM #__extensions WHERE extension_id IN (%s) AND enabled = 1" % _sql_ints(ids))
     ok = bool(rest and rest[0] and rest[0][0] == "0")
     log("Kontrolle", ok, "Noch eingeschaltet: %s" % (rest[0][0] if rest and rest[0] else "?"))
@@ -3934,6 +4003,8 @@ def _run_deactivate_joomla(runner, site_dir: str, params: Dict[str, Any], log, r
             why = "gehört zum Joomla-Kern"
         elif folder in PROTECTED_JOOMLA_FOLDERS:
             why = "Anmelde- bzw. Zwei-Faktor-Erweiterung"
+        elif never_disable(typ, folder, el):
+            why = "Update-Dienst von Joomla, wird nie ausgeschaltet"
         elif el.lower() in tools or re.sub(r"^(com|plg|mod)_", "", el.lower()) in tools:
             why = "erkannte Sicherheits- oder Sicherungs-Erweiterung"
         if why:
@@ -3950,7 +4021,7 @@ def _run_deactivate_joomla(runner, site_dir: str, params: Dict[str, Any], log, r
     result["backup_dir"] = out
     runner.sh(site_dir, "cat > %s/rueckgaengig.sql" % sq(out), 30,
               stdin="-- CLAUDIA: schaltet die Erweiterungen wieder ein\nUPDATE %sextensions SET enabled = 1 WHERE extension_id IN (%s);\n" % (prefix, _sql_ints(ids)))
-    _sql_exec(runner, site_dir, cfg, pw, "UPDATE #__extensions SET enabled = 0 WHERE extension_id IN (%s) AND protected = 0" % _sql_ints(ids), log, "Erweiterungen ausschalten")
+    _sql_exec(runner, site_dir, cfg, pw, "UPDATE #__extensions SET enabled = 0 WHERE extension_id IN (%s) AND protected = 0 AND NOT (%s)" % (_sql_ints(ids), NEVER_DISABLE_SQL), log, "Erweiterungen ausschalten")
     rest = _sql_rows(runner, site_dir, cfg, pw, "SELECT COUNT(*) FROM #__extensions WHERE extension_id IN (%s) AND enabled = 1" % _sql_ints(ids))
     ok = bool(rest and rest[0] and rest[0][0] == "0")
     log("Kontrolle", ok, "Noch eingeschaltet: %s" % (rest[0][0] if rest and rest[0] else "?"))
