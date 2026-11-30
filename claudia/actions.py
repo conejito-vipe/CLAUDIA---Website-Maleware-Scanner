@@ -1244,7 +1244,8 @@ def _joomla_install_checked(runner, site_dir: str, php: str, best: Dict[str, str
 
 
 _DOC_PARAMS = {"selected_pick": ["u:42", "e:component/-/com_beispiel", "p:beispiel-plugin"], "php": "php", "wpcli": "wp", "files": [], "ids": [0], "dirs": ["tmp"], "selected": [], "updates": [], "backups": [{"name": "claudia-sicherung-20250101-000000"}], "selected_backups": ["claudia-sicherung-20250101-000000"], "logs": [], "tool": "wordfence",
-               "cms": "wordpress", "images": True, "version": "<Version>", "upload_dir": "images"}
+               "cms": "wordpress", "images": True, "version": "<Version>", "upload_dir": "images",
+               "upload_info": {"name": "<Name>", "version": "<Version>", "type": "package", "element": "<Kennung>", "size": "<Größe>", "sha256": "<SHA-256 der Datei auf dem PC>"}}
 
 
 def catalog() -> List[Dict[str, Any]]:

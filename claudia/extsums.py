@@ -426,7 +426,10 @@ def inspect_upload(data: bytes) -> Dict[str, Any]:
         rel = info.filename.replace("\\", "/")[len(prefix):] if info.filename.replace("\\", "/").startswith(prefix) else ""
         if not rel or "/" in rel or not rel.lower().endswith(".xml") or info.file_size > 400_000:
             continue
-        cand = parse_xml(z.read(info))
+        try:
+            cand = parse_xml(z.read(info))
+        except (zipfile.BadZipFile, OSError, ValueError, NotImplementedError, RuntimeError):
+            raise ValueError("Die ZIP-Datei ist beschädigt (Manifest nicht lesbar).")
         if cand is not None and cand.tag == "extension" and cand.get("type", "").lower() in UPLOAD_TYPES:
             root = cand
             break

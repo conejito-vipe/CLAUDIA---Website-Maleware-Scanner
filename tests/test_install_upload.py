@@ -164,6 +164,11 @@ class ServerWeg(unittest.TestCase):
             self.assertEqual(j["element"], "com_demo2")
             self.assertNotIn("data", j)
             self.assertEqual(srv.app.upload["sha256"], j["sha256"])
+            from claudia.server import ApiError
+            a_ = {"id": "install_upload", "params": {}}
+            with self.assertRaises(ApiError):                                                     # andere Prüfsumme als das gewählte Paket
+                srv.app._extra(a_, {"upload": "0" * 64})
+            self.assertEqual(srv.app._extra(a_, {"upload": j["sha256"]})["upload_info"]["sha256"], j["sha256"])
             code, j = post(b"<html>Loader</html>")
             self.assertEqual(code, 400)
             self.assertIn("Bot-Schutz", j["error"])

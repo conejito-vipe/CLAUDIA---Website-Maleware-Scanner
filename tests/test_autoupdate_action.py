@@ -133,6 +133,22 @@ class NeverDisable(unittest.TestCase):
         self.assertEqual(st, {801: 1, 802: 1, 805: 0}, res)
         self.assertIn("Update-Dienst von Joomla", " ".join(s["output"] for s in res["steps"]))
 
+    def test_each_guard_layer_holds_alone(self):
+        """Jede Schutzschicht für sich: SQL-Bedingung im UPDATE, Python-Filter, Überspringen in der Auswahl."""
+        from unittest import mock
+        r, w = t2.world()
+        self.on(w)
+        with mock.patch.object(actions, "never_disable", return_value=False):           # nur die SQL-Bedingung im UPDATE schützt
+            actions.run_action(r, w["site_rel"], "deactivate_extension", {"selected_pick": ["e:plugin/webservices/joomlaupdate", "e:plugin/system/fremd"]}, CH)
+        st = dict(q(w, "SELECT extension_id, enabled FROM j_extensions WHERE extension_id IN (801,805)"))
+        self.assertEqual(st, {801: 1, 805: 0})
+        r, w = t2.world()
+        self.on(w)
+        with mock.patch.object(actions, "NEVER_DISABLE_SQL", "1 = 0"):                    # nur der Python-Filter schützt
+            actions.run_action(r, w["site_rel"], "disable_api", {}, CH)
+        st = dict(q(w, "SELECT extension_id, enabled FROM j_extensions WHERE extension_id IN (801,802,803)"))
+        self.assertEqual(st, {801: 1, 802: 1, 803: 0})
+
     def test_helper(self):
         self.assertTrue(actions.never_disable("plugin", "webservices", "joomlaupdate"))
         self.assertTrue(actions.never_disable("Plugin", "API-Authentication", "token"))

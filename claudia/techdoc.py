@@ -71,6 +71,7 @@ ACTION_FUNCS: Dict[str, List[str]] = {
     "remove_db_code": ["_run_remove_db_code", "_dbcode_plan", "_dbcode_read", "dbcode_clean", "dbcode_preview", "_el_flagged", "_clean_text", "_clean_json"],
     "reset_htaccess": ["_run_reset_htaccess", "htaccess_preview", "ht_plan", "ht_segments", "ht_classify", "ht_standard", "ht_diff", "_ht_read", "_fetch_url"],
     "update_extensions": ["_selected_updates", "_run_update_extensions"],
+    "install_upload": ["_upload_ready", "_run_install_upload", "_upload_where"],
     "joomla_core_reinstall": ["_run_joomla_core"],
 }
 
