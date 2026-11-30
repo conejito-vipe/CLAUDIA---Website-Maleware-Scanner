@@ -98,9 +98,9 @@ class Deinstallation(unittest.TestCase):
 
     def test_frozen_script_only_names_data_paths(self):
         with mock.patch.object(sys, "frozen", True, create=True):
-            chosen = uninstall.validate(uninstall.plan(self.root, self.data, self.reports), ["cache"], self.root, self.data)
+            chosen = uninstall.validate(uninstall.plan(self.root, self.data, self.reports), ["cache_old"], self.root, self.data)
             script = uninstall.build_script(chosen, [4242], self.data, windows=False)
-        self.assertIn(os.path.join(self.data, "cache"), script)
+        self.assertIn(os.path.join(self.data, "cache"), script)                       # alter Ort im persönlichen Ordner (bis 3.1.3)
         self.assertNotIn(".venv", script)
         self.assertNotIn(self.root, script)
 

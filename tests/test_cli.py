@@ -28,6 +28,8 @@ class Cli(unittest.TestCase):
                            capture_output=True, text=True, timeout=60)
         self.assertIn("77 geladen", p.stdout)
         self.assertIn("beschreibbar", p.stdout)
+        self.assertIn("/api/init antworten", p.stdout)                                     # 3.1.4: Server-Selbsttest wie bei CONEJITO
+        self.assertRegex(p.stdout, r"Codezeilen:\s+\d+")
 
     def test_starts_without_key_leak(self):
         """Der Prozess meldet nur Stichworte; weder Adresse noch Startschlüssel erscheinen in der Ausgabe."""

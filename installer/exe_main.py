@@ -19,6 +19,12 @@ def protokoll_datei() -> str:
 
 def _log_oeffnen():
     """Protokolldatei zum Anhängen öffnen; über 2 MB wird sie zu claudia.alt.log (die vorige alte wird ersetzt)."""
+    try:                                                           # 3.1.4: Protokolle und Zwischenspeicher wandern von %APPDATA% nach %LOCALAPPDATA%
+        from claudia.paths import migrate
+        from claudia.server import data_dir
+        migrate(data_dir())
+    except Exception:
+        pass
     pfad = protokoll_datei()
     os.makedirs(os.path.dirname(pfad), exist_ok=True)
     try:

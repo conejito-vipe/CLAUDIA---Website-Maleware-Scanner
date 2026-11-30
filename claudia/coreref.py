@@ -38,11 +38,9 @@ class RefError(Exception):
 
 
 def cache_dir() -> str:
-    env = os.environ.get("CLAUDIA_CACHE")
-    if env:
-        return env
-    from .server import data_dir          # späte Einfuhr: server.py führt dieses Modul über die Prüfungen ein
-    return os.path.join(data_dir(), "cache")
+    """Zwischenspeicher (lokal, nicht im persönlichen Ordner): claudia.paths.cache_dir."""
+    from .paths import cache_dir as local_cache
+    return local_cache()
 
 
 class _Https(urllib.request.HTTPRedirectHandler):

@@ -2387,8 +2387,11 @@ document.addEventListener("click", ev => {
   ev.preventDefault();
   if (u.protocol === "https:") api("/api/open-url", { url: u.href }).catch(() => toast("Der Link konnte nicht geöffnet werden."));
 });
-/* Lebenszeichen: wird das Fenster geschlossen, endet das Programm (nur im Notfall-Modus mit normalem Browser nötig). */
-setInterval(() => { fetch("/api/ping", { headers: { "X-Claudia": "1" } }).catch(() => {}); }, 15000);
+/* Lebenszeichen alle 5 s: wird das Fenster geschlossen, endet das Programm (Notfall-Modus mit normalem Browser); bleibt es bei sichtbarem
+   Fenster aus, schreibt der Wächter (claudia/instance.py) die Stapel ins Programmprotokoll. "hidden": minimiert, dann drosselt der Browserbaustein. */
+function lebenszeichen() { fetch("/api/ping?v=" + (document.hidden ? "hidden" : "visible"), { headers: { "X-Claudia": "1" } }).catch(() => {}); }
+setInterval(lebenszeichen, 5000);
+document.addEventListener("visibilitychange", lebenszeichen);
 
 // Eigene Titelleiste (nur im Programmfenster ohne Systemrahmen, siehe window.py)
 (function () {

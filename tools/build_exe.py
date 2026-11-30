@@ -107,6 +107,9 @@ def main(argv: List[str]) -> int:
         return 1
     work = os.path.join(target, "_work")
     os.makedirs(target, exist_ok=True)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import count_loc
+    count_loc.main(["--write"])                      # Zeilen reinen Python-Codes (ohne Kommentare und Docstrings) beim Bauen zählen, wie bei CONEJITO
     staged = stage_package(os.path.join(work, "data"))
     cmd = pyinstaller_args(work, staged)
     print("Starte: " + " ".join(cmd[2:6]) + " ...")

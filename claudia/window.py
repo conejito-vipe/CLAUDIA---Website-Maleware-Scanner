@@ -229,6 +229,18 @@ class Window:
             except Exception:
                 pass
 
+    def focus(self) -> None:
+        """Ein zweiter Start bittet um das Fenster: wiederherstellen und nach vorn holen (pywebview leitet das in den Fenster-Thread weiter)."""
+        win = self._win
+        if win is not None:
+            for name in ("restore", "show"):
+                fn = getattr(win, name, None)
+                if fn is not None:
+                    fn()
+            print("Fenster nach vorn geholt (zweiter Start)", file=sys.stderr, flush=True)
+        elif self.mode in ("browser", "app"):
+            self.opener(self.srv.entry_url())
+
     def _watch_loaded(self) -> None:
         """Meldet dem Startfenster, sobald die Seite im Programmfenster wirklich geladen wurde (dann darf es sich schließen)."""
         def run() -> None:

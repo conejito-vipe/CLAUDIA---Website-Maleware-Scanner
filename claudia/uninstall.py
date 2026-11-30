@@ -13,6 +13,7 @@ import re
 import tempfile
 from typing import Any, Dict, List, Optional
 
+from . import paths
 from .util import sq
 
 PY_MARKER_ORG = "python_von_claudia_pyorg.txt"     # legt start.bat an, wenn es Python von python.org installiert hat
@@ -62,12 +63,18 @@ def python_org_hint(data_dir: str) -> str:
     return ""
 
 
+def setup_uninstaller(root: str) -> str:
+    """Pfad des Deinstallers des Windows-Installers (Inno Setup, unins000.exe) im Programmordner, sonst leer."""
+    try:
+        names = sorted(n for n in os.listdir(root) if re.match(r"(?i)^unins\d{3}\.exe\Z", n))
+    except OSError:
+        return ""
+    return os.path.join(root, names[0]) if names else ""
+
+
 def installed_by_setup(root: str) -> bool:
     """True, wenn der Programmordner vom Windows-Installer (Inno Setup) stammt: dort liegt dessen Deinstaller (unins000.exe)."""
-    try:
-        return any(n.lower().startswith("unins") and n.lower().endswith(".exe") for n in os.listdir(root))
-    except OSError:
-        return False
+    return bool(setup_uninstaller(root))
 
 
 def plan(root: str, data_dir: str, reports_dir: str) -> List[Dict[str, Any]]:
@@ -84,8 +91,15 @@ def plan(root: str, data_dir: str, reports_dir: str) -> List[Dict[str, Any]]:
     if not frozen():
         add("venv", "Eigene Python-Umgebung mit SSH-Baustein (paramiko) und Fenster-Baustein (pywebview)", os.path.join(root, ".venv"),
             "Wurde beim ersten Start im Programmordner angelegt (Ordner .venv). Sie enthält nur Python-Bausteine für dieses Programm; sonst auf dem PC nichts." + python_org_hint(data_dir), True)
-    add("cache", "Zwischenspeicher (heruntergeladene Joomla-Referenzpakete)", os.path.join(data_dir, "cache"),
-        "Offizielle Joomla-Pakete für den Dateivergleich. Sie werden bei Bedarf neu geladen.", True)
+    add("cache", "Zwischenspeicher (heruntergeladene Referenzpakete)", paths.cache_dir(),
+        "Offizielle Pakete für den Dateivergleich. Sie werden bei Bedarf neu geladen.", True)
+    add("logs", "Programmprotokolle", paths.logs_dir(), "Protokolle für die Fehlersuche. Sie enthalten keine Passwörter.", True)
+    add("lock", "Sperrdatei gegen den Doppelstart", os.path.join(paths.local_dir(), "claudia.lock"), "Wird beim nächsten Start neu angelegt.", True, "file")
+    old = paths.legacy_dirs(data_dir)
+    if os.path.abspath(old["cache"]) != os.path.abspath(paths.cache_dir()):
+        add("cache_old", "Zwischenspeicher am alten Ort", old["cache"], "Bis Version 3.1.3 lag der Zwischenspeicher im persönlichen Ordner.", True)
+    if os.path.abspath(old["logs"]) != os.path.abspath(paths.logs_dir()):
+        add("logs_old", "Programmprotokolle am alten Ort", old["logs"], "Bis Version 3.1.3 lagen die Protokolle im persönlichen Ordner.", True)
     add("log", "Startprotokoll", os.path.join(data_dir, "launcher.log"), "Protokoll der Startschritte.", True, "file")
     for iid, name, label in (("profiles", "profile.json", "Gespeicherte Verbindungen (ohne Passwörter)"),
                              ("hosts", "bekannte_server.json", "Gemerkte Server-Fingerabdrücke"),
@@ -99,6 +113,11 @@ def plan(root: str, data_dir: str, reports_dir: str) -> List[Dict[str, Any]]:
                       "default": False, "exists": True, "personal": False, "kind": "winget", "files": 0, "bytes": 0})
     if not frozen() and _safe_root(root) and not installed_by_setup(root):
         add("program", "Programmordner dieser Version", root, "Der Ordner mit start.bat bzw. start.command und dem Programmcode. Wird zuletzt gelöscht.", False, "dir", False)
+    unins = setup_uninstaller(root)
+    if unins:
+        add("setup", "Programm (über die Windows-Deinstallation)", unins,
+            "Entfernt das Programm, die Verknüpfungen und den Eintrag unter Windows 'Apps'. Dasselbe passiert bei der Deinstallation über Windows; "
+            "deine Einstellungen, Verbindungen und Berichte bleiben dabei, wenn du sie oben nicht anhakst.", True, "setup")
     return items
 
 
@@ -116,7 +135,7 @@ def validate(items: List[Dict[str, Any]], ids: List[str], root: str, data_dir: s
                 raise ValueError("Unsicherer Pfad: %s" % p[:80])
             if it["exists"] and not _is_plain(p):
                 raise ValueError("Der Pfad ist ein Verweis und wird nicht gelöscht: %s" % p)
-            inside = [os.path.abspath(root), os.path.abspath(data_dir)]
+            inside = [os.path.abspath(root), os.path.abspath(data_dir), os.path.abspath(paths.local_dir()), os.path.abspath(paths.logs_dir())]
             if it["id"] == "reports":
                 inside.append(os.path.dirname(p))
             if not any(os.path.normcase(os.path.abspath(p)).startswith(os.path.normcase(b) + os.sep) or os.path.normcase(os.path.abspath(p)) == os.path.normcase(b) for b in inside):
@@ -124,7 +143,7 @@ def validate(items: List[Dict[str, Any]], ids: List[str], root: str, data_dir: s
         if it["exists"]:
             chosen.append(it)
     # Programmordner zuletzt (alles andere kann darin liegen)
-    chosen.sort(key=lambda i: (i["id"] == "program", i["id"] == "python"))
+    chosen.sort(key=lambda i: (i["id"] in ("program", "setup"), i["id"] == "python", i["id"] == "setup"))
     return chosen
 
 
@@ -146,21 +165,25 @@ def build_script(items: List[Dict[str, Any]], pids: List[int], data_dir: str, wi
                       'del "%s" 2>nul' % _cmd_path(os.path.join(data_dir, PY_MARKER))]
                 continue
             q = '"%s"' % _cmd_path(i["path"])
+            if i["kind"] == "setup":
+                L += ["echo  Entferne das Programm (Windows-Deinstallation) ...", 'start "" /wait %s /SILENT /SUPPRESSMSGBOXES /NORESTART' % q,
+                      "if exist %s (echo    FEHLER: bitte unter Windows Einstellungen - Apps - CLAUDIA deinstallieren) else (echo    erledigt)" % q]
+                continue
             L.append("echo  Entferne: %s" % re.sub(r"[&|<>^%]", "", i["label"]))
             L.append(("del /f /q %s 2>nul" % q) if i["kind"] == "file" else ("rmdir /s /q %s 2>nul" % q))
             L.append("if exist %s (echo    FEHLER: nicht vollstaendig entfernt, bitte von Hand loeschen: %s) else (echo    erledigt)" % (q, _cmd_path(i["path"])))
-        L += ['rmdir "%s" 2>nul' % _cmd_path(data_dir), "echo.", "echo  Fertig. Mit einer beliebigen Taste schliessen.", "pause >nul", '(goto) 2>nul & del "%~f0"']
+        L += ['rmdir "%s" 2>nul' % _cmd_path(data_dir), 'rmdir "%s" 2>nul' % _cmd_path(paths.local_dir()), "echo.", "echo  Fertig. Mit einer beliebigen Taste schliessen.", "pause >nul", '(goto) 2>nul & del "%~f0"']
         return "\r\n".join(L) + "\r\n"
     L = ["#!/bin/sh", 'cd "${TMPDIR:-/tmp}"', "echo 'CLAUDIA wird deinstalliert.'"]
     for p in pids:
         L.append("while kill -0 %d 2>/dev/null; do sleep 1; done" % p)
     for i in items:
-        if i["kind"] == "winget":
+        if i["kind"] in ("winget", "setup"):
             continue
         L.append("echo %s" % sq("Entferne: " + i["label"]))
         L.append("rm -rf -- %s" % sq(i["path"]))
         L.append("if [ -e %s ]; then echo %s; else echo erledigt; fi" % (sq(i["path"]), sq("FEHLER: nicht vollstaendig entfernt: " + i["path"])))
-    L += ["rmdir %s 2>/dev/null" % sq(data_dir), 'rm -f -- "$0"']
+    L += ["rmdir %s 2>/dev/null" % sq(data_dir), "rmdir %s 2>/dev/null" % sq(paths.local_dir()), 'rm -f -- "$0"']
     return "\n".join(L) + "\n"
 
 

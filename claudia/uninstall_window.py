@@ -162,6 +162,16 @@ def execute(items: List[Dict[str, Any]], pids: List[int], data_dir: str, log: Ca
             winget = True
             log("Python (winget): wird zum Schluss in einem eigenen Fenster entfernt.")
             continue
+        if it.get("kind") == "setup":                                           # Windows-Deinstallation des Programms (Inno Setup) anstoßen
+            try:
+                import subprocess
+                subprocess.Popen([it["path"], "/SILENT", "/SUPPRESSMSGBOXES", "/NORESTART"], close_fds=True)
+                done.append(label)
+                log("erledigt   %s  (die Windows-Deinstallation läuft jetzt)" % label)
+            except OSError as e:
+                failed.append(label)
+                log("FEHLER     %s: %s" % (label, e))
+            continue
         progress(pct, "Entferne: %s" % label, it.get("path", ""))
         if not safe_path(it.get("path", "")):
             failed.append(label)

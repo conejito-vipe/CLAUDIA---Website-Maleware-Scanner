@@ -33,7 +33,7 @@ class Plan(unittest.TestCase):
     def test_defaults_do_not_touch_personal_data(self):
         _, root, data, reports = world()
         items = {i["id"]: i for i in uninstall.plan(root, data, reports)}
-        self.assertTrue(items["venv"]["default"] and items["cache"]["default"] and items["log"]["default"])
+        self.assertTrue(items["venv"]["default"] and items["cache_old"]["default"] and items["log"]["default"])      # 3.1.4: Zwischenspeicher im persönlichen Ordner = alter Ort
         for k in ("profiles", "reports", "program"):
             self.assertFalse(items[k]["default"], k)
         self.assertTrue(items["profiles"]["personal"] and items["reports"]["personal"])
@@ -90,7 +90,7 @@ class Script(unittest.TestCase):
     def test_sh_script_deletes_selected_only(self):
         base, root, data, reports = world()
         plan = uninstall.plan(root, data, reports)
-        chosen = uninstall.validate(plan, ["venv", "cache", "log"], root, data)
+        chosen = uninstall.validate(plan, ["venv", "cache_old", "log"], root, data)
         path = uninstall.write_script(chosen, [], data)
         out = subprocess.run(["/bin/sh", path], capture_output=True, text=True, timeout=30)
         self.assertEqual(out.returncode, 0, out.stderr)
@@ -139,14 +139,14 @@ class WindowRun(unittest.TestCase):
         from unittest import mock
         base, root, data, reports = world()
         plan = uninstall.plan(root, data, reports)
-        chosen = uninstall.validate(plan, ["cache", "log"], root, data)
+        chosen = uninstall.validate(plan, ["cache_old", "log"], root, data)
         with mock.patch("subprocess.Popen") as pop:
             p = uninstall.launch_window(chosen, [123], data)
         cmd = pop.call_args[0][0]
         self.assertTrue(cmd[1].endswith("uninstall_window.py") and os.path.isfile(cmd[1]))
         self.assertNotIn(os.sep + ".venv" + os.sep, cmd[0])
         d = json.load(open(p))
-        self.assertEqual([i["id"] for i in d["items"]], ["cache", "log"])
+        self.assertEqual([i["id"] for i in d["items"]], ["cache_old", "log"])
         self.assertEqual(d["pids"], [123])
 
 

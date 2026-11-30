@@ -48,7 +48,19 @@ class InstallerTests(unittest.TestCase):
         inst = s.split("[InstallDelete]")[1].split("[Files]")[0]
         inst = re.sub(r"#ifdef FrozenApp.*?#endif", "", inst, flags=re.S)          # nur beim Wechsel auf die einzelne Programmdatei wird die alte .venv entfernt
         self.assertNotIn(".venv\"", inst)
-        self.assertNotIn("{userappdata}", s)
+        self.assertNotIn("{userappdata}", inst)
+        # Windows-Deinstallation wie im Programm: lokale Daten immer, persönliche nur nach Rückfrage (Nein vorbelegt), still nie
+        un = s.split("[UninstallDelete]")[1].split("[CustomMessages]")[0]
+        self.assertIn('Name: "{localappdata}\\CLAUDIA"', un)
+        for line in un.splitlines():
+            if "{userappdata}" in line:
+                self.assertRegex(line, r"CLAUDIA\\(cache|protokoll|launcher\.log)\"")
+        code = s.split("[Code]")[1]
+        proc = code.split("procedure CurUninstallStepChanged")[1]
+        self.assertIn("if UninstallSilent then Exit;", proc)
+        self.assertIn("MB_DEFBUTTON2", proc)
+        self.assertLess(proc.index("UninstallSilent"), proc.index("DelTree"))
+        self.assertIn("PersonalAsk", s)
 
     def test_workflow_manual(self):
         s = rd(".github", "workflows", "release.yml")

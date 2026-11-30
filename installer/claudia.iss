@@ -97,6 +97,12 @@ Filename: "{app}\start.bat"; WorkingDir: "{app}"; Description: "{cm:LaunchProgra
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\.venv"
 Type: files; Name: "{app}\CLAUDIA.lnk"
+; Dasselbe wie die Deinstallation im Programm: Protokolle, Zwischenspeicher und Sperrdatei (nur dieser PC, neu erzeugbar) immer;
+; Einstellungen, Verbindungen und Server-Fingerabdrücke (%APPDATA%\CLAUDIA) nur nach Rückfrage (CurUninstallStepChanged); Berichte in Dokumente nie.
+Type: filesandordirs; Name: "{localappdata}\CLAUDIA"
+Type: filesandordirs; Name: "{userappdata}\CLAUDIA\cache"
+Type: filesandordirs; Name: "{userappdata}\CLAUDIA\protokoll"
+Type: files; Name: "{userappdata}\CLAUDIA\launcher.log"
 
 [CustomMessages]
 german.SmartTitle=Windows-Meldung beim Start
@@ -111,6 +117,8 @@ german.SameAsk=CLAUDIA %1 ist bereits installiert.%nSoll sie neu installiert (re
 english.SameAsk=CLAUDIA %1 is already installed.%nReinstall (repair) it? Your data is kept.
 german.OlderAsk=Es ist bereits eine NEUERE Version (%1) installiert als diese (%2).%nTrotzdem auf %2 zurückstellen? Deine Daten bleiben erhalten.
 english.OlderAsk=A NEWER version (%1) is already installed than this one (%2).%nDowngrade to %2 anyway? Your data is kept.
+german.PersonalAsk=Sollen auch deine Einstellungen, gespeicherten Verbindungen (ohne Passwörter) und Server-Fingerabdrücke entfernt werden?%n%nOrdner: %1%n%nNein behält sie für eine spätere Installation. Deine Berichte im Ordner Dokumente bleiben in jedem Fall erhalten.
+english.PersonalAsk=Also remove your settings, saved connections (without passwords) and server fingerprints?%n%nFolder: %1%n%nNo keeps them for a later installation. Your reports in the Documents folder are kept in any case.
 
 [Code]
 const
@@ -225,4 +233,17 @@ begin
   else if C = 0 then Msg := FmtMessage(CustomMessage('SameAsk'), [Old])
   else Msg := FmtMessage(CustomMessage('OlderAsk'), [Old, '{#AppVersion}']);
   Result := MsgBox(Msg, mbConfirmation, MB_YESNO) = IDYES;
+end;
+
+procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
+var Dir: String;
+begin
+  if CurUninstallStep <> usPostUninstall then Exit;
+  Dir := ExpandConstant('{userappdata}\CLAUDIA');
+  if not DirExists(Dir) then Exit;
+  if UninstallSilent then Exit;                    { still (auch aus dem Programm heraus): persönliche Daten bleiben, das Programm hat selbst gefragt }
+  if MsgBox(FmtMessage(CustomMessage('PersonalAsk'), [Dir]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+    DelTree(Dir, True, True, True)
+  else
+    RemoveDir(Dir);                                { nur wenn leer }
 end;

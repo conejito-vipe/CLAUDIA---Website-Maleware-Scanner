@@ -71,8 +71,69 @@ def selftest() -> int:
         except OSError as e:
             print("%-12s %s NICHT beschreibbar: %s" % (label + ":", d, e))
             ok = False
+    from .server import python_lines
+    loc = python_lines()
+    print("Codezeilen:  %s" % (loc if loc else "FEHLT (claudia/loc.json, wird beim Bauen gezählt)"))
+    ok = ok and loc > 0
+    srv_ok, srv_msg = server_selftest()
+    print("Oberfläche:  %s" % srv_msg)
+    ok = ok and srv_ok
+    if getattr(sys, "frozen", False) and sys.platform != "linux":
+        try:
+            import webview  # type: ignore  # noqa: F401
+            print("Fenster:     pywebview %s" % getattr(webview, "__version__", "vorhanden"))
+        except Exception as e:                                       # noqa: BLE001
+            print("Fenster:     FEHLT (%s)" % type(e).__name__)
+            ok = False
     print("Ergebnis:    %s" % ("alles in Ordnung" if ok else "Es gibt Probleme (siehe oben)"))
+    if ok:
+        print("SELFTEST OK %s" % __version__)
     return 0 if ok else 1
+
+
+def server_selftest():
+    """Wie bei CONEJITO: Server im Wegwerf-Ordner starten, Seite mit Startschlüssel öffnen, alle Oberflächen-Dateien und /api/init abfragen.
+    Schreibt nichts in die echten Ordner und baut keine Verbindung nach außen auf."""
+    import http.cookiejar
+    import shutil
+    import tempfile
+    import urllib.request
+    from .server import STATIC, make_server
+    tmp = tempfile.mkdtemp(prefix="claudia-selbsttest-")
+    keep = {k: os.environ.get(k) for k in ("CLAUDIA_HOME", "CLAUDIA_REPORTS", "CLAUDIA_NO_UPDATE_CHECK")}
+    os.environ.update(CLAUDIA_HOME=tmp, CLAUDIA_REPORTS=os.path.join(tmp, "Berichte"), CLAUDIA_NO_UPDATE_CHECK="1")
+    srv = None
+    try:
+        srv = make_server(tmp, 0)
+        threading.Thread(target=srv.serve_forever, daemon=True).start()
+        jar = http.cookiejar.CookieJar()
+        op = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(jar))
+        page = op.open(srv.entry_url(), timeout=10).read().decode("utf-8", "replace")
+        if "app.js" not in page:
+            return False, "Startseite unvollständig"
+        for path in STATIC:
+            if op.open(srv.url + path.lstrip("/"), timeout=10).status != 200:
+                return False, "%s fehlt" % path
+        req = urllib.request.Request(srv.url + "api/init", headers={"X-Claudia": "1"})
+        init = json.loads(op.open(req, timeout=20).read().decode("utf-8"))
+        if init.get("version") != __version__ or not init.get("checks"):
+            return False, "/api/init unvollständig"
+        return True, "Startseite, %d Dateien und /api/init antworten" % len(STATIC)
+    except Exception as e:                                            # noqa: BLE001  (Selbsttest meldet, statt abzustürzen)
+        return False, "FEHLER (%s: %s)" % (type(e).__name__, str(e)[:120])
+    finally:
+        if srv is not None:
+            try:
+                srv.shutdown()
+                srv.server_close()
+            except Exception:                                        # noqa: BLE001
+                pass
+        for k, v in keep.items():
+            if v is None:
+                os.environ.pop(k, None)
+            else:
+                os.environ[k] = v
+        shutil.rmtree(tmp, ignore_errors=True)
 
 
 def pid_alive(pid: int) -> bool:
@@ -140,6 +201,18 @@ def main(argv=None, show: Optional[Callable[[Any], str]] = None) -> int:
             os.environ.setdefault("CLAUDIA_LANG_DEFAULT", (locale.getlocale()[0] or os.environ.get("LANG", "") or "")[:2].lower())
         except (ValueError, TypeError):
             pass
+    from . import instance, paths
+    from .server import data_dir
+    lock = None
+    if show is None and not os.environ.get("CLAUDIA_MULTI"):          # nur ein Programmfenster zur Zeit (Tests und Entwicklung: CLAUDIA_MULTI=1)
+        paths.migrate(data_dir())
+        lock = instance.acquire(paths.local_dir())
+        if lock is None:
+            if not instance.request_focus(paths.local_dir()):
+                instance.already_running_notice()
+            else:
+                print("CLAUDIA läuft bereits; das Fenster wurde nach vorn geholt.")
+            return 0
     world = None
     if args.dev_demo:
         with open(args.dev_demo, "r", encoding="utf-8") as fh:
@@ -170,13 +243,20 @@ def main(argv=None, show: Optional[Callable[[Any], str]] = None) -> int:
             window.silence_output()
 
     win = window.Window(srv, announce)
+    stop_watch = threading.Event()
+    if lock is not None:
+        instance.watch_focus(paths.local_dir(), win.focus, stop_watch)
+        instance.Watchdog(lambda: srv.last_ping, lambda: srv.page_hidden, srv.page_loaded.is_set).start(stop_watch)
     try:
         show(srv) if show else win.show()
     except KeyboardInterrupt:
         pass
     finally:
+        stop_watch.set()
         srv.app.disconnect()
         srv.shutdown_and_close()
+        if lock is not None:
+            lock.release()
     if not args.parent_pid:
         print("Beendet.")
     return 0

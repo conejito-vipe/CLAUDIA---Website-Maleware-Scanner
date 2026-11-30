@@ -1855,7 +1855,7 @@ class Handler(BaseHTTPRequestHandler):
                 threading.Thread(target=self.server.stop, daemon=True).start()
                 return
             if method == "GET" and path == "/api/ping":
-                self.server.ping()                     # type: ignore[attr-defined]
+                self.server.ping((q.get("v") or [""])[0] == "hidden")      # type: ignore[attr-defined]
                 return self._json({"ok": True})
             if method == "POST" and path == "/api/open-url":
                 url = str(body.get("url", ""))
@@ -1907,6 +1907,7 @@ class Server(ThreadingHTTPServer):
         self._sessions: List[str] = []
         self._lock = threading.Lock()
         self.last_ping = time.monotonic()
+        self.page_hidden = False
         self.page_loaded = threading.Event()
         self.on_stop: List[Any] = []
 
@@ -1949,8 +1950,9 @@ class Server(ThreadingHTTPServer):
     def note_page_load(self) -> None:
         self.page_loaded.set()
 
-    def ping(self) -> None:
+    def ping(self, hidden: bool = False) -> None:
         self.last_ping = time.monotonic()
+        self.page_hidden = bool(hidden)
 
     def shutdown_and_close(self) -> None:
         """Beenden vom Haupt-Thread aus (nach dem Schließen des Fensters)."""

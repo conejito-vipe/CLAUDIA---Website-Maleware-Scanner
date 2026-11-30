@@ -24,18 +24,11 @@ def scrub(text: str, hide: List[str]) -> str:
 
 
 def programm_protokoll() -> str:
-    """Programmprotokoll der Programmdatei (schreibt installer/exe_main.py): Windows %APPDATA%\\CLAUDIA\\protokoll\\claudia.log,
-    Mac ~/Library/Logs/CLAUDIA/claudia.log."""
+    """Programmprotokoll der Programmdatei (schreibt installer/exe_main.py): Windows %LOCALAPPDATA%\\CLAUDIA\\Protokolle\\claudia.log,
+    Mac ~/Library/Logs/CLAUDIA/claudia.log (Orte: claudia.paths)."""
     import os
-    base = os.environ.get("CLAUDIA_LOG_DIR")
-    if not base:
-        if os.name == "nt":
-            base = os.path.join(os.environ.get("APPDATA") or os.path.expanduser("~"), "CLAUDIA", "protokoll")
-        elif sys.platform == "darwin":
-            base = os.path.join(os.path.expanduser("~"), "Library", "Logs", "CLAUDIA")
-        else:
-            base = os.path.join(os.path.expanduser("~"), ".claudia", "protokoll")
-    return os.path.join(base, "claudia.log")
+    from .paths import LOG_NAME, logs_dir
+    return os.path.join(logs_dir(), LOG_NAME)
 
 
 def build(version: str, info: Dict[str, Any], results: List[Dict[str, Any]], actions: List[Dict[str, Any]], update_log: str, wissen_stand: str,
