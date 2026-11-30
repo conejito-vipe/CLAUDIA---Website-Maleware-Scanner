@@ -1,3 +1,29 @@
+## 3.1.4 | 2026-11-30 | Joomla-Update-Dienst bleibt immer an, Paket vom PC installieren, nur ein CLAUDIA zur Zeit, lokale Ordner, Hilfe, Dashboard
+### Joomla-Update-Dienst bleibt immer an (mit eigener Prüfung)
+Was: Die Plugins "Web Services - Joomla-Update" und "API-Authentifizierung - Token" schaltet CLAUDIA nie mehr aus, auch nicht über "API abschalten", "Erweiterungen ausschalten" oder eine Rückgängig-Datei. Die Prüfung "Laufen die automatischen Updates wirklich?" kontrolliert zusätzlich, dass beide Plugins an und öffentlich sind, und ruft die Prüfadresse des Update-Dienstes (/api/index.php/v1/joomlaupdate/healthcheck) einmal auf: 401 oder 403 heißt vorhanden, 404 heißt fehlt (kritisch). Die Aktion "API für automatische Joomla-Updates einschalten" setzt auch die Zugriffsebene auf "Öffentlich", prüft danach von außen und nennt eine erkannte Firewall-Erweiterung.
+Warum: Das Plugin des Update-Dienstes war (vermutlich durch eine ältere Version von CLAUDIA) ausgeschaltet. Die Anmeldung beim Update-Dienst scheiterte mit "Resource not found", und niemand merkte es.
+Wie: actions.py (NEVER_DISABLE_SQL in jedem Ausschalt-Befehl, never_disable), checks/auto_updates.py (Zugriffsebene, health_verdict).
+### Erweiterung vom PC installieren
+Was: Neue Aktion "Erweiterung vom PC installieren (Paket hochladen)" nach der Update-Suche: Das ZIP, das du im Browser beim Hersteller geladen hast, wird auf dem PC geprüft (ZIP, Joomla-Manifest, keine Pfade nach außen), über die SSH-Verbindung übertragen, auf dem Server mit der SHA-256-Prüfsumme verglichen und mit Joomlas eigenem Befehl installiert. Vorher Sicherung, ein älteres Paket wird abgelehnt, danach Versionskontrolle. Scheitert ein Update am Bot-Schutz des Herstellers, verweist die Meldung auf diese Aktion.
+Warum: Der Download-Server von JCE liefert Programmen wie curl nur eine 12 KB große Bot-Schutz-Seite statt des Pakets.
+Wie: extsums.inspect_upload, server.py (/api/upload-package, nur im Speicher), actions.py (_run_install_upload).
+### Nur ein CLAUDIA zur Zeit, Wächter gegen Hänger
+Was: Ein zweiter Start holt das Fenster des laufenden CLAUDIA nach vorn, statt ein zweites Programm zu öffnen. Bleibt das Lebenszeichen der Seite bei sichtbarem Fenster 45 Sekunden aus, schreibt CLAUDIA einmal die Stapel aller Programmteile ins Protokoll.
+Warum: Zwei gleichzeitige Programme schreiben dieselben Dateien; bei einem weißen Fenster fehlte die Spur.
+Wie: instance.py (Sperrdatei, Bitte-Datei, Watchdog), window.py (focus), app.js (Lebenszeichen alle 5 Sekunden).
+### Ordner, Selbsttest, Deinstallation
+Was: Protokolle, Zwischenspeicher und Sperrdatei liegen jetzt unter %LOCALAPPDATA%\CLAUDIA (Einstellungen, Verbindungen und Berichte bleiben, wo sie waren); alte Protokolle werden umgezogen. Der Selbsttest startet wie bei CONEJITO den Server in einem Wegwerf-Ordner und fragt Startseite, alle Oberflächen-Dateien und /api/init ab; die Codezeilen werden beim Bauen gezählt. Die Deinstallation im Programm und die über Windows entfernen dasselbe: Protokolle und Zwischenspeicher immer, Einstellungen und Verbindungen nur nach Rückfrage, Berichte in Dokumente nie.
+Warum: Gleiche Struktur wie CLAUDIOS und CONEJITO; die Deinstallation über Windows hinterließ Daten.
+Wie: paths.py, support.py, coreref.py, uninstall.py, claudia.iss (UninstallDelete, CurUninstallStepChanged), __main__.py (server_selftest), build_exe.py.
+### Weniger Fehlalarme bei Erweiterungen
+Was: Mitgelieferte Zusatz-Erweiterungen (z. B. com_osmeta/extensions/*) gelten als Installationsdateien. "Lange nicht aktualisiert" meldet keine Kern-Erweiterungen und keine Teile eines Pakets mehr; hat Joomla die Update-Quelle kürzlich geprüft und liegt kein Update bereit, zählt die Erweiterung als aktuell, egal wie alt das Datum im Manifest ist. Paket-Sammlungen mit entpackten Unterordnern (Convert Forms, Helix Ultimate) werden geprüft statt "Paketaufbau nicht unterstützt".
+Warum: 114 fehlende Dateien, 37 alte Erweiterungen und 12 unbekannte Daten im Bericht waren größtenteils normal.
+Wie: checks/ext_integrity.py, checks/joomla_einstellungen.py, checks/auswertung_umgebung.py, extsums.resolve_package.
+### Oberfläche
+Was: Die Hilfe hat eine stehende Seitenleiste, einen eigenen Schließen-Knopf und schließt mit Esc. Wird eine andere Webseite gewählt, während noch eine Verbindung besteht, trennt CLAUDIA sie nach einem Hinweis. Neue Fußzeile "vibecoded for humans not systems with Claude (Anthropic) by conejito-vipe · <Anzahl> Zeilen Python-Code."; die Anzahl wird beim Bauen gezählt und mit Tausenderpunkt gezeigt. Im Dashboard steht die Auswertung je Webseite (kritisch, prüfen, Info, gleich eingerückt); ein Klick auf eine Seite unter "Befunde je Seite" zeigt deren Auswertung, "Aktionen verwalten" ist nicht mehr leer. Das Support-Paket zeigt erst eine Vorschau und wird über "Speichern unter ..." abgelegt. Im Update-Fenster sitzt das X in der Ecke.
+Warum: Rückmeldungen vom 29.11.
+Wie: app.js, app.css, docs.js, docs.css, window.py (save_support_package), server.py.
+
 ## 3.1.3 | 2026-11-28 | Radar dreht sich, Prüfungsansicht ohne Bildlauf, Statusleiste, Dashboard mit Profilnamen, "in Ordnung" ist grün
 ### Radar
 Was: Der Strahl dreht sich in der Prüfungsansicht immer und lässt die Funde aufleuchten, auch wenn in Windows die Animationseffekte ausgeschaltet sind.

@@ -2,6 +2,38 @@
 
 Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 
+## 3.1.4 (2026-11-30) - Joomla update service always stays on, install package from PC, single instance, local folders, help, dashboard
+
+### Joomla update service always stays on (with its own check)
+- **What:** CLAUDIA never disables the plugins "Web Services - Joomla Update" and "API Authentication - Token" any more, not via "Disable API", "Disable extensions" or an undo file. The check "Do automatic updates really run?" additionally verifies that both plugins are enabled and public, and calls the update service's check address (/api/index.php/v1/joomlaupdate/healthcheck) once: 401 or 403 means present, 404 means missing (critical). The action "Enable API for automatic Joomla updates" also sets the access level to "Public", checks from outside afterwards and names a detected firewall extension.
+- **Why:** The update service plugin had been disabled (probably by an older CLAUDIA version). Registration with the update service failed with "Resource not found", and nobody noticed.
+- **How:** actions.py (NEVER_DISABLE_SQL in every disable command, never_disable), checks/auto_updates.py (access level, health_verdict).
+
+### Install extension from PC
+- **What:** New action "Install extension from PC (upload package)" after the update check: the ZIP you downloaded from the vendor in your browser is checked on the PC (ZIP, Joomla manifest, no paths leading outside), transferred over the SSH connection, compared with the SHA-256 checksum on the server and installed with Joomla's own command. Backup first, an older package is refused, version verified afterwards. If an update fails because of the vendor's bot protection, the message points to this action.
+- **Why:** The JCE download server only delivers a 12 KB bot protection page instead of the package to programs like curl.
+- **How:** extsums.inspect_upload, server.py (/api/upload-package, memory only), actions.py (_run_install_upload).
+
+### Single instance, watchdog against hangs
+- **What:** A second start brings the running CLAUDIA window to the front instead of opening a second program. If the page's heartbeat stops for 45 seconds while the window is visible, CLAUDIA writes the stacks of all program parts to the log once.
+- **Why:** Two programs at the same time write the same files; for a white window there was no trace.
+- **How:** instance.py (lock file, request file, watchdog), window.py (focus), app.js (heartbeat every 5 seconds).
+
+### Folders, self-test, uninstall
+- **What:** Logs, cache and lock file now live under %LOCALAPPDATA%\CLAUDIA (settings, connections and reports stay where they were); old logs are moved. Like CONEJITO, the self-test starts the server in a throwaway folder and requests the start page, all interface files and /api/init; the lines of code are counted during the build. Uninstalling in the program and via Windows removes the same: logs and cache always, settings and connections only after asking, reports in Documents never.
+- **Why:** Same structure as CLAUDIOS and CONEJITO; uninstalling via Windows left data behind.
+- **How:** paths.py, support.py, coreref.py, uninstall.py, claudia.iss (UninstallDelete, CurUninstallStepChanged), __main__.py (server_selftest), build_exe.py.
+
+### Fewer false alarms for extensions
+- **What:** Bundled additional extensions (e.g. com_osmeta/extensions/*) count as installation files. "Not updated for a long time" no longer reports core extensions or parts of a package; if Joomla checked the update source recently and no update is waiting, the extension counts as current no matter how old the date in the manifest is. Package collections with unpacked subfolders (Convert Forms, Helix Ultimate) are checked instead of "package layout not supported".
+- **Why:** 114 missing files, 37 old extensions and 12 unknown dates in the report were mostly normal.
+- **How:** checks/ext_integrity.py, checks/joomla_einstellungen.py, checks/auswertung_umgebung.py, extsums.resolve_package.
+
+### Interface
+- **What:** The help has a fixed side bar, its own close button and closes with Esc. If another website is selected while a connection exists, CLAUDIA closes it after a notice. New footer "vibecoded for humans not systems with Claude (Anthropic) by conejito-vipe · <number> lines of Python code."; the number is counted during the build The dashboard shows the evaluation per website (critical, check, info, same indentation); clicking a site under "Findings per site" shows its evaluation, "Manage actions" is no longer empty. The support package first shows a preview and is saved via "Save as ...". In the update window the X sits in the corner.
+- **Why:** Feedback from 29 November.
+- **How:** app.js, app.css, docs.js, docs.css, window.py (save_support_package), server.py.
+
 ## 3.1.3 (2026-11-28) - Radar rotates, check view without scrolling, status bar, dashboard with profile names, "fine" is green
 
 ### Radar
