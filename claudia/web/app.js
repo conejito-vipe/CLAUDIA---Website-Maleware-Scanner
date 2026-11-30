@@ -203,14 +203,29 @@ async function openHelp() {
   if (S.step !== "help") { S.helpBack = S.step; S.step = "help"; }
   render();
 }
+/* Die Hilfe füllt genau die sichtbare Fläche: Seitenleiste (Releasenotes, Handbuch, Tech Doku) und Text rollen getrennt, die Leiste bleibt stehen.
+   Eigenes "Schließen" (und Esc) führt zurück; das X der Titelleiste beendet das Programm. */
+function fitHelp(box) {
+  if (!box.isConnected) return false;
+  const foot = document.querySelector("#sbar");
+  const bottom = foot ? foot.getBoundingClientRect().top : window.innerHeight;
+  box.style.height = Math.max(320, Math.floor(bottom - box.getBoundingClientRect().top - 10)) + "px";
+  return true;
+}
 function viewHelp() {
   const box = h("div", { class: "help-view" }, loadingBox("Lade die Dokumentation …"));
-  const back = () => { S.step = S.helpBack && S.helpBack !== "help" ? S.helpBack : "connect"; render(); };
+  const onResize = () => { if (!fitHelp(box)) window.removeEventListener("resize", onResize); };
+  const onKey = ev => { if (!box.isConnected) { document.removeEventListener("keydown", onKey); return; } if (ev.key === "Escape" && !document.querySelector(".modal, dialog[open]")) back(); };
+  const back = () => { window.removeEventListener("resize", onResize); document.removeEventListener("keydown", onKey); S.step = S.helpBack && S.helpBack !== "help" ? S.helpBack : "connect"; render(); };
+  window.addEventListener("resize", onResize);
+  document.addEventListener("keydown", onKey);
+  requestAnimationFrame(() => fitHelp(box));
   (async () => {
     try {
       if (!S.docs) S.docs = await api("/api/docs");
       box.replaceChildren();
       window.ClaudiaDocs.mount(box, S.docs, { onclose: back, loadTech: () => api("/api/techdoc") });
+      fitHelp(box);
     } catch (e) { box.replaceChildren(h("p", { text: String(e.message || e.error || e) }), h("button", { class: "btn", type: "button", onclick: back }, "Zurück")); }
   })();
   return box;
@@ -397,6 +412,7 @@ function renderFrame() {
   $("#tb-title").textContent = viewTitle();
   $("#dashbtn").classList.toggle("on", S.step === "dash");
   $("#help").classList.toggle("on", S.step === "help");
+  document.body.classList.toggle("in-help", S.step === "help");          // Hilfe füllt die Fläche: der Hinweistext unten entfällt dort (kein Rollen der Seite)
   const order = STEPS.map(s => s[0]);
   const cur = order.indexOf(S.step);
   const reach = { connect: true, tests: !!S.conn, run: S.running || S.results.length > 0, result: !S.running && S.results.length > 0 };

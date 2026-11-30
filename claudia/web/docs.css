@@ -16,8 +16,9 @@
 .docs{display:flex;flex-direction:column;height:100%;min-height:0}
 .docs-head{display:flex;gap:12px;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .docs-head h2{margin:0;font-size:18px;flex:1;min-width:200px}
-.docs-head .docs-x{order:99;width:46px;min-width:46px;height:36px;min-height:36px;padding:0;border:0;border-radius:6px;background:transparent;color:inherit;font-size:14px;cursor:pointer}
-.docs-head .docs-x:hover{background:#e81123;color:#fff}
+.docs-head .docs-x{order:99;display:inline-flex;align-items:center;gap:7px;height:34px;padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}
+.docs-head .docs-x:hover{border-color:var(--d-accent);color:var(--d-accent)}
+.docs-head .docs-x-i{font-size:12px}
 .docs-q{flex:1.2;min-width:180px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;font:inherit;background:transparent;color:inherit}
 .docs-tabs{display:flex;gap:4px;padding:8px 18px 0;border-bottom:1px solid var(--line)}
 .docs-tab{border:0;background:transparent;font:inherit;color:inherit;padding:8px 14px;border-bottom:3px solid transparent;cursor:pointer}

@@ -106,6 +106,20 @@ class Viewer(unittest.TestCase):
         pg.click("#help")
         pg.wait_for_selector("#view .help-view .docs-tab")
         self.assertIn("Schnellstart", pg.inner_text("#view .help-view"))
+        # 3.1.4: Seitenleiste bleibt stehen, Hilfe passt in die sichtbare Fläche, eigenes "Schließen" mit Text
+        geo = pg.evaluate("""() => { const b = document.querySelector('#view .help-view .docs-body'); b.scrollTop = 4000;
+            const n = document.querySelector('#view .help-view .docs-nav').getBoundingClientRect(); const v = document.querySelector('#view .help-view').getBoundingClientRect();
+            const bar = document.querySelector('#sbar').getBoundingClientRect();
+            return {bodyScrolled: b.scrollTop > 0, navTop: n.top, viewTop: v.top, viewBottom: v.bottom, barTop: bar.top, pageScroll: document.scrollingElement.scrollTop + document.body.scrollTop}; }""")
+        self.assertTrue(geo["bodyScrolled"])
+        self.assertEqual(geo["pageScroll"], 0)                                                    # nur der Text rollt, nicht die Seite
+        self.assertGreater(geo["navTop"], geo["viewTop"])
+        self.assertLessEqual(geo["viewBottom"], geo["barTop"])
+        self.assertIn("Schließen", pg.inner_text("#view .help-view .docs-x"))
+        pg.keyboard.press("Escape")
+        self.assertFalse(pg.evaluate("!!document.querySelector('#view .help-view')"))           # Esc schließt die Hilfe
+        pg.click("#help")
+        pg.wait_for_selector("#view .help-view .docs-tab")
         pg.fill("#view .help-view .docs-q", "Prüfsummen")
         pg.wait_for_selector("#view .help-view .docs-hit")
         pg.click("#view .help-view .docs-x")

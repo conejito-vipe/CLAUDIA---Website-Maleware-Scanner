@@ -688,6 +688,9 @@ html.has-titlebar .bar { bottom: var(--foot-h); }
 .integ details { margin-top: 6px; font-size: 12.5px; color: var(--muted); }
 .integ code { font-size: 12px; word-break: break-all; }
 .help-view .docs-head { border-radius: 8px; }
+.help-view { display: flex; flex-direction: column; min-height: 320px; overflow: hidden; }
+.help-view > .docs { flex: 1; min-height: 0; }
+body.in-help .foot { display: none; }
 
 @media (max-width: 900px) { .dgrid { grid-template-columns: 1fr; } }
 @media (max-width: 760px) {

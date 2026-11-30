@@ -33,7 +33,8 @@
     const box = el("div", { class: "docs" });
     const input = el("input", { type: "search", class: "docs-q", placeholder: L.search, "aria-label": L.search, autocomplete: "off" });
     const head = el("div", { class: "docs-head" }, el("h2", { text: L.title + (data.version ? " - CLAUDIA " + data.version : "") }), input,
-      opts.onclose ? el("button", { type: "button", class: "docs-x", onclick: opts.onclose, title: L.close, "aria-label": L.close, text: "\u2715" }) : null);
+      opts.onclose ? el("button", { type: "button", class: "docs-x", onclick: opts.onclose, title: L.close + " (Esc)", "aria-label": L.close },
+        el("span", { class: "docs-x-i", "aria-hidden": "true", text: "\u2715" }), el("span", { class: "docs-x-t", text: L.close })) : null);
     const tabs = el("div", { class: "docs-tabs", role: "tablist" });
     const nav = el("nav", { class: "docs-nav", "aria-label": L.handbook });
     const body = el("div", { class: "docs-body" });
