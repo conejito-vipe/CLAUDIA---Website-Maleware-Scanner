@@ -1,0 +1,297 @@
+/* =========================================================
+CLAUDIA – Stylesheet
+Hinweis: Pfade in url(...) gelten ab dem Ort dieser Datei (assets/).
+========================================================= */
+
+/* =========================================================
+1. Variablen (jeder Wert nur einmal)
+========================================================= */
+:root{
+--bg:#060d1a; --bg-input:#0a1628; --panel:#0c1d36; --panel-hi:#102847;
+--line:rgba(76,195,255,.18); --line-hi:rgba(76,195,255,.35);
+--text:#d7e4f5; --text-soft:#c4d5ea; --muted:#8aa0bd; --dim:#5d7391;
+--blue:#4cc3ff; --orange:#ff7a1a; --on-orange:#1b0d00; --code-inline:#bfe3ff;
+--font-mono:ui-monospace,"Cascadia Code","SF Mono",Consolas,"Liberation Mono",monospace;
+--font-sans:system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+--radius:12px; --radius-lg:14px; --nav-h:72px;
+--measure:none;
+--grad-card:linear-gradient(180deg,var(--panel-hi),var(--panel));
+--grad-panel:linear-gradient(180deg,rgba(16,40,71,.85),rgba(12,29,54,.85));
+--tone-rgb:138,160,189;
+}
+
+/* Ampelfarben: eine Klasse je Stufe, überall wiederverwendet */
+.t-keine{--tone-rgb:138,160,189}
+.t-leicht,.t-niedrig{--tone-rgb:61,220,151}
+.t-mittel{--tone-rgb:255,200,87}
+.t-hoch{--tone-rgb:255,90,90}
+
+/* =========================================================
+2. Basis
+========================================================= */
+*,*::before,*::after{box-sizing:border-box}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
+body{margin:0;font:1rem/1.6 var(--font-sans);color:var(--text);background:var(--bg);overflow-wrap:break-word}
+[id]{scroll-margin-top:calc(var(--nav-h) + 10px)}
+[hidden]{display:none!important}
+a{color:var(--blue)}
+code,kbd,.mono{font-family:var(--font-mono)}
+code{font-size:.9em;color:var(--code-inline)}
+button,input{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+h2{margin:4px 0 10px;font-size:clamp(1.4rem,2.6vw,2rem)}
+h3{margin:0 0 6px;font-size:1.05rem}
+.wrap{max-width:1180px;margin:0 auto;padding:0 22px}
+.dim{color:var(--dim)}
+.faint{opacity:.28}
+.section-gap{margin-top:44px}
+
+/* =========================================================
+3. Navigation
+========================================================= */
+.nav{position:sticky;top:0;z-index:50;background:rgba(6,13,26,.94);border-bottom:1px solid var(--line)}
+.nav .wrap{display:flex;align-items:center;gap:14px;height:var(--nav-h)}
+.brand{display:flex;align-items:center;gap:6px;flex:none;color:var(--orange);font-weight:800;letter-spacing:.12em;text-decoration:none}
+.brand img{display:block;height:62px;width:auto}
+/* Menü bricht nie um; ist es zu schmal, lässt es sich seitlich wischen */
+.menu{display:flex;flex-wrap:nowrap;gap:2px;min-width:0;margin-left:auto;overflow-x:auto;scrollbar-width:none}
+.menu::-webkit-scrollbar{display:none}
+.menu a{flex:none;padding:7px 9px;border-radius:8px;color:var(--muted);font-size:.9rem;text-decoration:none;white-space:nowrap}
+.menu a:hover{background:rgba(76,195,255,.1);color:#fff}
+.menu a.is-active{background:rgba(255,122,26,.16);color:#fff;box-shadow:inset 0 -2px 0 var(--orange)}
+.menu a.cta{margin-left:14px;background:var(--orange);color:var(--on-orange);font-weight:700}
+.lang{display:flex;gap:4px;flex:none}
+/* Auf breiten Bildschirmen sitzen die Sprachschalter weiter außen */
+@media (min-width:1240px){.lang{margin-right:-30px}}
+.lang button{display:flex;align-items:center;gap:6px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:none;color:var(--muted);font:.78rem var(--font-mono);cursor:pointer}
+.lang button:hover{border-color:var(--line-hi);color:#fff}
+.lang button.is-on{border-color:var(--orange);background:rgba(255,122,26,.12);color:#fff}
+.lang svg{display:block;width:20px;height:13px;border-radius:2px}
+
+/* =========================================================
+4. Logo-Bereich (Hero)
+========================================================= */
+.hero{padding:22px 0 6px;border-bottom:1px solid var(--line-hi);
+background:linear-gradient(180deg,rgba(6,13,26,.72),rgba(6,13,26,.96)),radial-gradient(ellipse at 70% 20%,#14406e 0%,#07101f 70%)}
+.hero.is-drag{outline:2px dashed var(--orange);outline-offset:-8px}
+.banner{display:block;width:100%;max-width:850px;height:auto;margin:0 auto}
+.banner.is-photo{mask-image:radial-gradient(ellipse 72% 78% at 50% 50%,#000 62%,transparent 100%)}
+.banner.is-logo{max-width:357px}
+.hint{max-width:760px;margin:10px auto 0;padding:10px 14px;border:1px dashed var(--line-hi);border-radius:10px;background:rgba(6,13,26,.6);color:var(--muted);font-size:.85rem;text-align:center}
+.hint .btn{margin-left:6px;padding:4px 12px;font-size:.82rem}
+.scroll-link{display:block;margin:8px 0 12px;color:var(--muted);font:.8rem var(--font-mono);text-align:center;text-decoration:none}
+.scroll-link:hover{color:#fff}
+
+/* =========================================================
+5. Einleitung, Knöpfe, Kennzahlen
+========================================================= */
+.intro{padding:40px 0 30px;border-bottom:1px solid var(--line);text-align:center}
+.intro h1{margin:0 0 14px;font-size:clamp(1.5rem,3.2vw,2.3rem)}
+.intro-text{max-width:var(--measure);margin:0 auto 22px;color:var(--text-soft)}
+.btns{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}
+.btn{display:inline-block;padding:10px 18px;border:1px solid var(--line-hi);border-radius:9px;background:rgba(76,195,255,.08);color:var(--text);font-size:.95rem;text-decoration:none;cursor:pointer}
+.btn:hover{background:rgba(76,195,255,.2)}
+.btn.primary{border-color:var(--orange);background:var(--orange);color:var(--on-orange);font-weight:700}
+.btn.big{padding:13px 26px;font-size:1.05rem}
+.btn.is-off{opacity:.45;cursor:not-allowed;pointer-events:none}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:12px;margin:30px 0 0}
+.stat{padding:16px;border:1px solid var(--line);border-radius:var(--radius);background:var(--grad-card);text-align:center}
+.stat strong{display:block;font:2rem/1.1 var(--font-mono);color:var(--blue)}
+.stat.is-accent strong{color:var(--orange)}
+.stat span,.stat small{display:block}
+.stat span{margin-top:2px;color:var(--muted);font-size:.82rem}
+.stat small{margin-top:6px;color:var(--dim);font-size:.72rem;line-height:1.35}
+
+/* =========================================================
+6. Abschnitte, Texte, Raster
+========================================================= */
+.band{padding:64px 0 40px;border-bottom:1px solid var(--line)}
+.band.alt{background:linear-gradient(180deg,rgba(12,29,54,.6),rgba(6,13,26,.6))}
+.eyebrow{color:var(--orange);font:.8rem var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
+.lead{max-width:var(--measure);margin:0 0 28px;color:var(--muted)}
+.grid{display:grid;gap:14px}
+.grid--2{grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr))}
+.grid--3{grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr))}
+.grid--after{margin-top:14px}
+.panel{padding:18px 20px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--grad-panel)}
+.panel p{margin:4px 0 0;color:var(--text-soft);font-size:.93rem}
+.panel ul{margin:6px 0 0;padding-left:1.2em;color:var(--text-soft);font-size:.93rem}
+.panel li{margin:4px 0}
+.totop{margin:30px 0 0;text-align:right}
+.totop a{display:inline-block;padding:5px 14px;border:1px solid var(--line);border-radius:999px;color:var(--muted);font:.8rem var(--font-mono);text-decoration:none}
+.totop a:hover{border-color:var(--orange);background:rgba(255,122,26,.1);color:#fff}
+.callout{margin:0 0 20px;padding:12px 16px;border-left:3px solid var(--orange);border-radius:0 10px 10px 0;background:rgba(255,122,26,.08);font-size:.93rem}
+.callout.is-spaced{margin-top:20px}
+
+/* Schritte in vier Kacheln; der Pfeil ist derselbe wie in der Kette unter "Technik" */
+.steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px 28px;margin:0;padding:0;list-style:none}
+.step{position:relative;padding:20px 18px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel)}
+.step .no{display:block;color:rgba(255,122,26,.35);font:2.4rem/1 var(--font-mono)}
+.step h3{margin-top:6px;color:var(--blue)}
+.step p{margin:4px 0 0;color:var(--muted);font-size:.9rem}
+.step:not(:last-child)::after,.chain li:not(:last-child)::after{content:"→";position:absolute;top:50%;right:-22px;transform:translateY(-50%);color:var(--orange);font-size:1.3rem}
+
+/* =========================================================
+6a. Systeme: Kacheln untereinander, Beschriftung über dem Text
+========================================================= */
+.sys-list{display:grid;gap:14px}
+.sys-list .panel h3{margin:0;color:#fff;font-size:1.15rem}
+.sys-list .wwh{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2.6fr) minmax(0,1.2fr);gap:2px 28px;margin:12px 0 0}
+/* dt (orange) steht in Zeile 1, dd (Text) in Zeile 2, je Paar in einer eigenen Spalte */
+.sys-list .wwh dt:nth-of-type(1){grid-column:1;grid-row:1}
+.sys-list .wwh dd:nth-of-type(1){grid-column:1;grid-row:2}
+.sys-list .wwh dt:nth-of-type(2){grid-column:2;grid-row:1}
+.sys-list .wwh dd:nth-of-type(2){grid-column:2;grid-row:2}
+.sys-list .wwh dt:nth-of-type(3){grid-column:3;grid-row:1}
+.sys-list .wwh dd:nth-of-type(3){grid-column:3;grid-row:2}
+/* letzte Kachel ("Für alle Systeme"): drei gleich breite Paare (Art | Grenze | Mitmachen) */
+.sys-list .panel:last-child .wwh{grid-template-columns:repeat(3,minmax(0,1fr))}
+/* Kachel "Testdaten gesucht" unter der Systemliste, mit Link-Liste in Spalten */
+.sys-list+.panel{margin-top:14px}
+.sys-list+.panel h3{color:#fff;font-size:1.15rem}
+.panel .issue-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:6px 22px;margin:12px 0 0;padding:0;list-style:none}
+.panel .issue-list li{margin:0}
+@media (max-width:900px){
+.sys-list .wwh,.sys-list .panel:last-child .wwh{grid-template-columns:minmax(0,1fr);gap:2px 0}
+.sys-list .wwh dt:nth-of-type(n),.sys-list .wwh dd:nth-of-type(n){grid-column:1;grid-row:auto}
+.sys-list .wwh dt:nth-of-type(n){margin-top:10px}
+}
+
+/* =========================================================
+7. Abzeichen: Serverlast, Systeme, Zugang
+========================================================= */
+.load{display:inline-block;padding:1px 8px;border:1px solid rgba(var(--tone-rgb),.55);border-radius:5px;background:rgba(var(--tone-rgb),.07);color:rgb(var(--tone-rgb));font:.72rem/1.5 var(--font-mono);white-space:nowrap}
+.badge{display:inline-block;padding:1px 7px;border:1px solid var(--line-hi);border-radius:5px;color:var(--blue);font:.72rem var(--font-mono)}
+.badge.j{border-color:rgba(255,178,107,.5);color:#ffb26b}
+.badge.w{border-color:rgba(138,184,255,.5);color:#8ab8ff}
+
+/* =========================================================
+8. Prüfkatalog
+========================================================= */
+.searchbox{position:relative;max-width:480px;margin:0 0 14px}
+.searchbox input{width:100%;padding:10px 40px 10px 13px;border:1px solid var(--line-hi);border-radius:9px;background:var(--bg-input);font:.88rem var(--font-mono);outline:none}
+.searchbox input:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(76,195,255,.15)}
+.searchbox kbd{position:absolute;top:50%;right:10px;padding:0 5px;transform:translateY(-50%);border:1px solid var(--line);border-radius:4px;color:var(--dim);font-size:.72rem;pointer-events:none}
+
+/* Löschknopf im Suchfeld: das × erscheint, sobald Text im Feld steht, und ersetzt dann das "/" */
+.searchbox input::-webkit-search-cancel-button,.searchbox input::-webkit-search-decoration{-webkit-appearance:none;appearance:none;display:none}
+.searchbox.has-text kbd{display:none}
+.sclear{position:absolute;top:50%;right:7px;display:flex;align-items:center;justify-content:center;width:26px;height:26px;padding:0;transform:translateY(-50%);border:1px solid var(--line);border-radius:6px;background:none;color:var(--muted);font-size:1.15rem;line-height:1;cursor:pointer}
+.sclear:hover{border-color:var(--orange);background:rgba(255,122,26,.1);color:#fff}
+
+.filters{display:flex;flex-wrap:wrap;align-items:center;gap:14px 22px;margin-bottom:18px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel)}
+.fg{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.fg-label{margin-right:2px;color:var(--dim);font-size:.74rem;letter-spacing:.08em;text-transform:uppercase}
+.chip{padding:5px 11px;border:1px solid var(--line);border-radius:999px;background:none;color:var(--muted);font-size:.8rem;cursor:pointer}
+.chip:hover{border-color:var(--line-hi);color:var(--text)}
+.chip.is-on{border-color:var(--blue);background:rgba(76,195,255,.16);color:#fff}
+.chip.load-dot::before{content:"● ";color:rgb(var(--tone-rgb))}
+.result-info{margin:0 0 12px;color:var(--muted);font:.8rem var(--font-mono)}
+.empty{padding:30px;border:1px dashed var(--line);border-radius:var(--radius);color:var(--muted);text-align:center}
+.catalog{display:grid;grid-template-columns:276px minmax(0,1fr);gap:22px;align-items:start}
+.gnav{position:sticky;top:calc(var(--nav-h) + 14px);display:flex;flex-direction:column;gap:4px;max-height:calc(100vh - var(--nav-h) - 32px);padding:12px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel)}
+.gnav-title{margin:2px 6px 8px;color:var(--dim);font:600 .72rem var(--font-mono);letter-spacing:.1em;text-transform:uppercase}
+.gitem{display:flex;align-items:center;gap:10px;width:100%;padding:9px 10px;border:1px solid transparent;border-radius:9px;background:none;color:var(--muted);font-size:.88rem;line-height:1.25;text-align:left;cursor:pointer}
+.gitem:hover{background:rgba(76,195,255,.08);color:var(--text)}
+.gitem.is-on{border-color:rgba(255,122,26,.5);background:rgba(255,122,26,.13);color:#fff}
+.gitem.is-zero{opacity:.4}
+.gn{display:flex;flex:none;align-items:center;justify-content:center;width:22px;height:22px;border:1px solid var(--line-hi);border-radius:6px;color:var(--blue);font:.74rem var(--font-mono)}
+.gitem.is-on .gn{border-color:var(--orange);color:var(--orange)}
+.gt{flex:1}
+.gc{flex:none;color:var(--dim);font:.76rem var(--font-mono)}
+.gitem.is-on .gc{color:#fff}
+
+.gblock{margin-bottom:34px}
+.ghead{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;margin:0 0 6px;padding-bottom:8px;border-bottom:1px solid var(--line-hi)}
+.ghead .num{color:var(--orange);font:.9rem var(--font-mono)}
+.ghead h3{margin:0;color:var(--blue);font-size:1.15rem}
+.ghead em{margin-left:auto;color:var(--dim);font:normal .76rem var(--font-mono)}
+.ghead p{flex:1 1 100%;margin:0;color:var(--muted);font-size:.84rem}
+.cl{display:flex;align-items:center;gap:10px;margin:18px 0 10px;color:var(--muted);font:.82rem var(--font-mono);letter-spacing:.06em;text-transform:uppercase}
+.cl::before{content:"";width:8px;height:8px;border-radius:2px;background:var(--orange)}
+.cl::after{content:"";flex:1;height:1px;background:var(--line)}
+.cl em{color:var(--dim);font-style:normal}
+
+.card{padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--grad-card);transition:border-color .15s}
+.card:hover{border-color:var(--line-hi)}
+.card[open]{border-color:var(--orange)}
+.card summary{display:block;list-style:none;cursor:pointer}
+.card summary::-webkit-details-marker{display:none}
+.card-row{display:flex;align-items:flex-start;justify-content:space-between;gap:8px}
+.card-id{color:var(--orange);font-size:.82rem;overflow-wrap:anywhere}
+.card-title{display:block;margin:4px 0 8px;font-size:.92rem}
+.meta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;color:var(--muted);font-size:.76rem}
+.detail{display:grid;grid-template-columns:auto 1fr;gap:3px 12px;margin:10px 0 0;padding-top:10px;border-top:1px dashed var(--line);font-size:.82rem}
+.detail dt{color:var(--dim)}
+.detail dd{margin:0}
+
+/* =========================================================
+9. Aktionen
+========================================================= */
+.acols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));gap:14px}
+.acol{padding:16px 18px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel)}
+.acol h3{display:flex;align-items:center;justify-content:space-between;color:rgb(var(--tone-rgb))}
+.acol h3 em{color:var(--muted);font:normal .78rem var(--font-mono)}
+.acol ul{margin:8px 0 0;padding:0;list-style:none}
+.acol li{padding:6px 0;border-bottom:1px solid rgba(76,195,255,.08);font-size:.85rem}
+.acol li code{display:block;color:var(--orange);font-size:.72rem}
+.sys{color:var(--muted);font-size:.74rem}
+.bk{color:rgb(61,220,151);font-size:.74rem}
+.fn{margin:22px 0 0;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:.78rem;line-height:1.5}
+.fn sup,.bk sup a{color:var(--orange);font-weight:700;text-decoration:none}
+
+/* =========================================================
+10. Technik
+========================================================= */
+.chain{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0 0 22px;padding:0;list-style:none}
+.chain li{position:relative;flex:1 1 150px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);font-size:.85rem}
+.chain strong{display:block;margin-bottom:3px;color:var(--blue);font:600 .82rem var(--font-mono)}
+.wwh{display:grid;grid-template-columns:70px 1fr;gap:3px 10px;margin:8px 0 0;font-size:.9rem}
+.wwh dt{color:var(--orange);font:.78rem var(--font-mono)}
+.wwh dd{margin:0;color:var(--text-soft)}
+
+/* =========================================================
+11. Grenzen, Ausblick, Fußzeile
+========================================================= */
+.acc{margin-bottom:10px;border:1px solid var(--line);border-radius:var(--radius);background:var(--panel);overflow:hidden}
+.acc summary{padding:13px 18px;font-weight:600;cursor:pointer}
+.acc ul{margin:0;padding:4px 20px 16px 40px;color:var(--text-soft);font-size:.9rem}
+.acc li{margin:6px 0}
+.table{width:100%;border-collapse:collapse;font-size:.88rem}
+.table th,.table td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+.table th{color:var(--dim);font-size:.74rem;letter-spacing:.06em;text-transform:uppercase}
+.table td:first-child{color:var(--orange);font-family:var(--font-mono);white-space:nowrap}
+.foot{padding:26px 22px;background:rgba(2,7,13,.8);color:var(--muted);font-size:.82rem;text-align:center}
+.foot p{margin:0}
+.foot .stand{margin-top:1.6em;color:var(--dim);font:.74rem var(--font-mono)}
+
+/* =========================================================
+12. Download-Bereich
+========================================================= */
+.dl-box{display:flex;flex-wrap:wrap;align-items:center;gap:12px 18px;margin:0 0 26px}
+.dl-hint{margin:0;color:var(--muted);font-size:.85rem}
+
+/* =========================================================
+13. Kleine Bildschirme
+========================================================= */
+@media (max-width:900px){
+.catalog{grid-template-columns:1fr}
+.gnav{position:static;flex-direction:row;max-height:none;padding:8px;gap:6px;overflow-x:auto}
+.gnav-title{display:none}
+.gitem{flex:none;width:auto;white-space:nowrap}
+.gt{flex:none}
+.steps{grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.step:not(:last-child)::after,.chain li:not(:last-child)::after{display:none}
+}
+@media (max-width:760px){
+:root{--nav-h:104px}
+/* Navigation in zwei Zeilen: oben Name und Sprache, darunter das wischbare Menü */
+.nav .wrap{height:auto;flex-wrap:wrap;gap:6px 10px;padding:8px 14px}
+.brand{order:1;font-size:1rem;letter-spacing:.1em}
+.brand img{height:40px}
+.lang{order:2;margin-left:auto}
+.menu{order:3;flex:1 1 100%;margin-left:0}
+.menu a.cta{display:none}
+.band{padding:44px 0 30px}
+.wwh{grid-template-columns:1fr}
+}

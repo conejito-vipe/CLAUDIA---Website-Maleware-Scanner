@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'; connect-src https://api.github.com">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#060d1a">
+<title>CLAUDIA – Malware-Scanner für Joomla, WordPress & Shops</title>
+<meta name="description" content="Kostenloser Malware-Scanner per SSH für Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop und Shopware. Nur lesend, Änderungen mit Vorschau und Sicherung.">
+<meta name="robots" content="index,follow,max-image-preview:large">
+<meta name="author" content="conejito-vipe">
+<meta name="application-name" content="CLAUDIA">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="CLAUDIA – Website Security & Malware Diagnostics">
+<meta property="og:locale" content="de_DE">
+<meta property="og:locale:alternate" content="en_US">
+<meta property="og:title" content="CLAUDIA – Malware-Scanner für Joomla, WordPress & Shops">
+<meta property="og:description" content="Kostenloser Malware-Scanner per SSH für Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop und Shopware. Nur lesend, Änderungen mit Vorschau und Sicherung.">
+<meta property="og:image" content="assets/claudia-banner.jpg">
+<meta property="og:image:width" content="1408">
+<meta property="og:image:height" content="768">
+<meta property="og:image:alt" content="CLAUDIA – Website Security & Malware Diagnostics">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="CLAUDIA – Malware-Scanner für Joomla, WordPress & Shops">
+<meta name="twitter:description" content="Kostenloser Malware-Scanner per SSH für Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop und Shopware. Nur lesend, Änderungen mit Vorschau und Sicherung.">
+<meta name="twitter:image" content="assets/claudia-banner.jpg">
+<meta name="twitter:image:alt" content="CLAUDIA – Website Security & Malware Diagnostics">
+<!-- Nach der Veröffentlichung ergänzen (Domain nötig):
+<link rel="canonical" href="https://DEINE-DOMAIN/">
+<meta property="og:url" content="https://DEINE-DOMAIN/">
+og:image und twitter:image dann als absolute Adresse eintragen (sonst zeigen soziale Netzwerke oft kein Vorschaubild).
+Zusätzlich robots.txt und sitemap.xml neben diese Datei legen. -->
+<link rel="icon" href="assets/claudia-logo.png">
+<link rel="stylesheet" href="assets/styles.css">
+<script type="application/ld+json" id="ld">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"CLAUDIA","alternateName":"CLAUDIA Website Security & Malware Diagnostics","applicationCategory":"SecurityApplication","applicationSubCategory":"Malware scanner for Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop and Shopware","operatingSystem":"Windows","softwareVersion":"2.18.0","dateModified":"2026-11-24","inLanguage":["de","en"],"description":"Kostenloser Malware-Scanner per SSH für Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop und Shopware. Nur lesend, Änderungen mit Vorschau und Sicherung.","featureList":["98 lesende Prüfungen für Joomla und WordPress","37 Aktionen mit Vorschau, Bestätigung und Sicherung","Prüfungen für Drupal, TYPO3, Contao, PrestaShop und Shopware","Quarantäne mit Rückholen","Deutsch und Englisch"],"author":{"@type":"Person","name":"conejito-vipe","url":"https://github.com/conejito-vipe"},"sameAs":["https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner"],"downloadUrl":"https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/releases/latest","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"EUR"}}
+</script>
+<script>
+/* Diagnose: unabhängig von scripts.js, zeigt Ladefehler im Kasten #loadError */
+(function(){
+  var msg='';
+  function show(){
+    var b=document.getElementById('loadError');
+    if(!b||!msg) return;
+    b.hidden=false; b.querySelector('code').textContent=msg;
+  }
+  window.addEventListener('error',function(e){
+    var t=e.target;
+    if(t&&t.tagName&&t.tagName!=='SCRIPT') return;
+    if(t&&t.tagName==='SCRIPT'){ msg='Datei nicht gefunden oder nicht lesbar: '+t.getAttribute('src'); }
+    else if(!window.CLAUDIA_STARTED){ msg='assets/scripts.js enthält einen Syntaxfehler oder ist beschädigt (abgeschnitten, falsch kopiert oder nicht als UTF-8 gespeichert). Kopiere die Datei neu. Details: F12, Reiter Konsole.'; }
+    else{ msg=(e.message||'Unbekannter Fehler')+(e.lineno?' (Zeile '+e.lineno+')':'')+' – Details: F12, Reiter Konsole.'; }
+    show();
+  },true);
+  document.addEventListener('DOMContentLoaded',show);
+  window.addEventListener('load',function(){
+    if(!window.CLAUDIA_LOADED){ if(!msg) msg='assets/scripts.js wurde nicht vollständig ausgeführt.'; show(); }
+  });
+})();
+</script>
+<script src="assets/scripts.js" defer></script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top"><img id="navLogo" src="assets/claudia-logo.png" alt=""><span>CLAUDIA</span></a>
+    <nav class="menu" id="navlinks" aria-label="Hauptnavigation">
+      <a href="#ablauf" data-spy data-i="nav_flow">Ablauf</a>
+      <a href="#pruefungen" data-spy data-i="nav_cat">Prüfkatalog</a>
+      <a href="#systeme" data-spy data-i="nav_sys">Systeme</a>
+      <a href="#aktionen" data-spy data-i="nav_act">Aktionen</a>
+      <a href="#sicherheit" data-spy data-i="nav_sec">Sicherheit</a>
+      <a href="#technik" data-spy data-i="nav_tech">Technik</a>
+      <a href="#grenzen" data-spy data-i="nav_lim">Grenzen</a>
+      <a href="#download" data-spy data-i="nav_dl">Download</a>
+      <a class="cta" href="#pruefungen" data-i="nav_cta">98 Prüfungen</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Sprache / Language">
+      <button type="button" data-lang="de" class="is-on" title="Deutsch">
+        <svg viewBox="0 0 5 3" aria-hidden="true"><rect width="5" height="1" fill="#000"/><rect y="1" width="5" height="1" fill="#d00"/><rect y="2" width="5" height="1" fill="#fc0"/></svg>DE</button>
+      <button type="button" data-lang="en" title="English (US)">
+        <svg viewBox="0 0 19 10" aria-hidden="true"><rect width="19" height="10" fill="#b22234"/><g fill="#fff"><rect y="0.77" width="19" height="0.77"/><rect y="2.31" width="19" height="0.77"/><rect y="3.85" width="19" height="0.77"/><rect y="5.38" width="19" height="0.77"/><rect y="6.92" width="19" height="0.77"/><rect y="8.46" width="19" height="0.77"/></g><rect width="7.6" height="5.39" fill="#3c3b6e"/></svg>EN</button>
+    </div>
+  </div>
+</header>
+
+<div id="top" class="hero">
+  <div class="wrap">
+    <img id="banner" class="banner is-photo" src="assets/claudia-banner.jpg" width="1408" height="768" fetchpriority="high" decoding="async" alt="CLAUDIA – Website Security & Malware Diagnostics">
+    <div id="bannerHint" class="hint" hidden>
+      <span data-i="hint_t">Das Banner wurde nicht gefunden. Lege die Datei als <code>assets/claudia-banner.jpg</code> neben diese HTML-Datei oder wähle sie hier aus (auch per Ziehen und Ablegen auf diesen Bereich):</span>
+      <label class="btn"><span data-i="hint_b">Bild auswählen</span><input id="bannerFile" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden></label>
+    </div>
+    <a class="scroll-link" href="#intro" data-i="scroll">▾ weiter</a>
+  </div>
+</div>
+
+<main>
+  <div class="wrap">
+    <p id="loadError" class="callout is-spaced" role="alert" hidden><strong>Fehler:</strong> Die Seite konnte nicht vollständig aufgebaut werden. <code></code></p>
+  </div>
+
+  <section id="intro" class="intro">
+    <div class="wrap">
+      <h1 data-i="intro_h1">CLAUDIA prüft Contao-, Drupal-, Joomla-, PrestaShop-, Shopware-, TYPO3- und WordPress-Seiten auf Malware und Schwachstellen</h1>
+      <p class="intro-text" data-i="intro_t">CLAUDIA ist ein kostenloses Windows-Programm, das eine Joomla-, WordPress- (auch WooCommerce) oder Drupal-Seite sowie TYPO3-, Contao-, PrestaShop- und Shopware-Installationen über eine verschlüsselte SSH-Verbindung auf Spuren eines Hacks und typische Schwachstellen prüft. Bedient wird es in einer lokalen Weboberfläche auf diesem Rechner. Prüfungen sind nur lesend; Änderungen am Server gibt es nur über feste „Lösungen auf Knopfdruck“ mit Vorschau, Bestätigung und geprüfter Sicherung. Der Prüfkatalog unten zeigt die Prüfungen für Joomla und WordPress.</p>
+      <div class="btns">
+        <a class="btn primary" href="#ablauf" data-i="intro_b1">So arbeitet CLAUDIA</a>
+        <a class="btn" href="#pruefungen" data-i="intro_b2">Prüfkatalog ansehen</a>
+        <a class="btn" href="#download" data-i="intro_b4">Download</a>
+        <a class="btn" href="#grenzen" data-i="intro_b3">Ehrliche Grenzen</a>
+      </div>
+      <div class="stats" id="stats"></div>
+      <noscript><p class="callout is-spaced">JavaScript ist aus / JavaScript is off: Kennzahlen, Prüfkatalog und Aktionslisten werden nicht aufgebaut.</p></noscript>
+      <p class="totop"><a href="#top" data-i="totop">↑ Nach oben</a></p>
+    </div>
+  </section>
+
+  <section id="ablauf" class="band">
+    <div class="wrap">
+      <div class="eyebrow" data-i="flow_eb">Ablauf</div>
+      <h2 data-i="flow_h">So arbeitet CLAUDIA – in vier Schritten</h2>
+      <p class="lead" data-i="flow_l">Vom Verbinden bis zur Kontrolle: Du entscheidest bei jedem Schritt, was passiert.</p>
+      <ol class="steps">
+        <li class="step"><span class="no" aria-hidden="true">01</span><div data-i="st1"><h3>Verbinden</h3><p>Nur verschlüsselt: SSH/SFTP zum Server, https zu Webseiten und Online-Quellen.</p></div></li>
+        <li class="step"><span class="no" aria-hidden="true">02</span><div data-i="st2"><h3>Prüfen</h3><p>Prüfungen sind strikt nur lesend. Ergebnisse sind Funde mit Schweregrad ok, info, warn oder crit.</p></div></li>
+        <li class="step"><span class="no" aria-hidden="true">03</span><div data-i="st3"><h3>Verstehen</h3><p>Bericht mit genauer Datei und Stelle. Verdächtiger Code wird im Code-Fenster rot markiert.</p></div></li>
+        <li class="step"><span class="no" aria-hidden="true">04</span><div data-i="st4"><h3>Beheben</h3><p>Optional per Aktion: Vorschau, ausdrückliche Bestätigung, Sicherung, Rückweg.</p></div></li>
+      </ol>
+      <p class="totop"><a href="#top" data-i="totop">↑ Nach oben</a></p>
+    </div>
+  </section>
+
+  <section id="pruefungen" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow" data-i="cat_eb">Prüfkatalog</div>
+      <h2 data-i="cat_h">Alle Prüfungen im Überblick</h2>
+      <p class="lead" data-i="cat_l">Links wählst du eine Prüfgruppe, innerhalb der Gruppe sind die Prüfungen nach Themen geordnet. Ein Klick auf eine Karte zeigt die Details. Serverlast: <span class="load t-leicht"><span aria-hidden="true">●<span class="faint">●●</span></span> leicht</span> <span class="load t-mittel"><span aria-hidden="true">●●<span class="faint">●</span></span> mittel</span> <span class="load t-hoch"><span aria-hidden="true">●●●</span> hoch</span></p>
+
+      <div class="searchbox">
+        <input id="q" type="search" placeholder="Prüfungen suchen …" autocomplete="off" maxlength="100" aria-label="Prüfungen suchen">
+        <kbd>/</kbd>
+      </div>
+
+      <div class="filters" id="cf">
+        <div class="fg" role="group" aria-labelledby="lb_sys"><span class="fg-label" id="lb_sys" data-i="f_sys">System</span>
+          <button type="button" class="chip is-on" aria-pressed="true" data-k="cms" data-v="all" data-i="c_all">Alle</button>
+          <button type="button" class="chip" aria-pressed="false" data-k="cms" data-v="J">Joomla</button>
+          <button type="button" class="chip" aria-pressed="false" data-k="cms" data-v="W">WordPress</button></div>
+        <div class="fg" role="group" aria-labelledby="lb_load"><span class="fg-label" id="lb_load" data-i="f_load">Last</span>
+          <button type="button" class="chip is-on" aria-pressed="true" data-k="last" data-v="all" data-i="c_all">Alle</button>
+          <button type="button" class="chip load-dot t-leicht" aria-pressed="false" data-k="last" data-v="leicht" data-i="c_low">leicht</button>
+          <button type="button" class="chip load-dot t-mittel" aria-pressed="false" data-k="last" data-v="mittel" data-i="c_mid">mittel</button>
+          <button type="button" class="chip load-dot t-hoch" aria-pressed="false" data-k="last" data-v="hoch" data-i="c_high">hoch</button></div>
+        <div class="fg" role="group" aria-labelledby="lb_needs"><span class="fg-label" id="lb_needs" data-i="f_needs">Braucht</span>
+          <button type="button" class="chip is-on" aria-pressed="true" data-k="needs" data-v="all" data-i="c_all">Alle</button>
+          <button type="button" class="chip" aria-pressed="false" data-k="needs" data-v="ssh">SSH</button>
+          <button type="button" class="chip" aria-pressed="false" data-k="needs" data-v="web">Web</button>
+          <button type="button" class="chip" aria-pressed="false" data-k="needs" data-v="db" data-i="c_db">Datenbank</button>
+          <button type="button" class="chip" aria-pressed="false" data-k="needs" data-v="local" data-i="c_local">Lokal</button></div>
+        <button type="button" class="chip" id="cReset" data-i="c_reset">Zurücksetzen</button>
+      </div>
+
+      <div class="catalog">
+        <nav class="gnav" id="gnav" aria-label="Prüfgruppen"></nav>
+        <div>
+          <p class="result-info" id="cInfo" aria-live="polite"></p>
+          <div id="cList"></div>
+        </div>
+      </div>
+
+      <p class="totop"><a href="#top" data-i="totop">↑ Nach oben</a></p>
+    </div>
+  </section>
+
+  <section id="systeme" class="band">
+    <div class="wrap">
+      <div class="eyebrow" data-i="sys_eb">Unterstützte Systeme</div>
+      <h2 data-i="sys_h">Systeme</h2>
+      <p class="lead" data-i="sys_l">CLAUDIA prüft sieben Systeme. Die Prüfungen für Joomla und WordPress stehen im Prüfkatalog; für die anderen Systeme steht hier, was jeweils geprüft wird.</p>
+      <div class="sys-list">
+        <div class="panel" data-i="sys1"><h3>Contao</h3>
+          <dl class="wwh"><dt>Seit</dt><dd>Version 2.11.0<br><br>Contao 4.13 und neuer (getestet mit 5.3).</dd><dt>Prüft</dt><dd>Kern (Bundles gegen die Originalpakete von github.com/contao), Einstellungen, abrufbare Dateien, Pakete, Backend-Konten und Code in Inhalten.</dd><dt>Test</dt><dd>Nachgebaute Contao-5.3-Testwelt.</dd></dl></div>
+        <div class="panel" data-i="sys2"><h3>Drupal</h3>
+          <dl class="wwh"><dt>Seit</dt><dd>Version 2.8.0<br><br>Drupal ab Version 8 (getestet mit 10).</dd><dt>Prüft</dt><dd>Kern (gegen das Original-Paket), Einstellungen (<code>settings.php</code>), abrufbare Dateien, Module, Konten, Datenbank-Einstellungen und Code in Inhalten. Für Drupal gibt es keine Aktionen.</dd><dt>Test</dt><dd>Nachgebaute Drupal-10-Testwelt.</dd></dl></div>
+        <div class="panel" data-i="sys3"><h3>Joomla</h3>
+          <dl class="wwh"><dt>Seit</dt><dd>Version 1.0</dd><dt>Prüft</dt><dd>74 Prüfungen in acht Gruppen (siehe Prüfkatalog) und 28 Aktionen mit Vorschau, Bestätigung und Sicherung.</dd><dt>Test</dt><dd>Künstliche Joomla-Testseite.</dd></dl></div>
+        <div class="panel" data-i="sys4"><h3>PrestaShop</h3>
+          <dl class="wwh"><dt>Seit</dt><dd>Version 2.12.0<br><br>Getestet mit PrestaShop 8.2.</dd><dt>Prüft</dt><dd>Kern (<code>classes</code>, <code>controllers</code> und <code>src</code> gegen das Original von github.com/PrestaShop), Einstellungen, abrufbare Dateien, Module, Mitarbeiterkonten, Shop-Einstellungen, Code in Inhalten und den Support-Stand.</dd><dt>Test</dt><dd>Nachgebaute PrestaShop-8.2-Testwelt.</dd></dl></div>
+        <div class="panel" data-i="sys5"><h3>Shopware</h3>
+          <dl class="wwh"><dt>Seit</dt><dd>Version 2.13.0<br><br>Shopware 6 (getestet mit 6.6).</dd><dt>Prüft</dt><dd>Kern-Pakete (<code>vendor/shopware/core</code>, <code>administration</code>, <code>storefront</code> gegen die Originalpakete von github.com/shopware), Umgebungsdateien und Einstellungen, abrufbare Dateien, Pakete und Plugins, Administratoren, Shop-Einstellungen, Code in Inhalten und den Support-Stand.</dd><dt>Test</dt><dd>Nachgebaute Shopware-6.6-Testwelt (Composer, <code>custom/plugins</code>, <code>.env</code>).</dd></dl></div>
+        <div class="panel" data-i="sys6"><h3>TYPO3</h3>
+          <dl class="wwh"><dt>Seit</dt><dd>Version 2.10.0<br><br>Getestet mit TYPO3 12.</dd><dt>Prüft</dt><dd>Kern (Systemerweiterungen gegen das Original von get.typo3.org), Einstellungsdatei, abrufbare Dateien, Erweiterungen, Backend-Konten und Code in Inhalten.</dd><dt>Test</dt><dd>Nachgebaute TYPO3-12-Testwelt.</dd></dl></div>
+        <div class="panel" data-i="sys7"><h3>WordPress</h3>
+          <dl class="wwh"><dt>Seit</dt><dd>WooCommerce seit Version 2.7.0</dd><dt>Prüft</dt><dd>72 Prüfungen, davon 6 für WooCommerce (siehe Prüfkatalog), und 28 Aktionen mit Vorschau, Bestätigung und Sicherung.</dd><dt>Test</dt><dd>Künstliche WordPress-Testseite, auch mit WooCommerce-Tabellen.</dd></dl></div>
+        <div class="panel" data-i="sys8"><h3>Für alle Systeme</h3>
+          <dl class="wwh"><dt>Art</dt><dd>Die Prüfungen sind nur lesend. Vergleiche mit Originalpaketen laufen nur über https von den jeweiligen offiziellen Quellen.</dd><dt>Grenze</dt><dd>Geprüft wurde nur gegen nachgebaute Testwelten und künstliche Testseiten, nicht gegen echte Installationen oder Shops.</dd><dt>Mitmachen</dt><dd>Testdaten von echten Installationen helfen weiter. Die passenden GitHub-Issues stehen direkt darunter.</dd></dl></div>
+      </div>
+      <div class="panel" id="testdaten" data-i="sys9"><h3>Testdaten gesucht</h3>
+        <p>Bisher wurden alle Systeme nur gegen nachgebaute Testwelten geprüft. Du kannst dich gerne mit Testdaten beteiligen: Nutze dafür das passende GitHub-Issue. Bitte poste keine Passwörter oder personenbezogenen Daten.</p>
+        <ul class="issue-list">
+          <li><a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/issues/6" target="_blank" rel="noopener noreferrer">Contao (ab Version 4.13)</a></li>
+          <li><a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/issues/4" target="_blank" rel="noopener noreferrer">Drupal (ab Version 8)</a></li>
+          <li><a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/issues/1" target="_blank" rel="noopener noreferrer">Joomla (echte Seiten, Version 4/5/6)</a></li>
+          <li><a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/issues/7" target="_blank" rel="noopener noreferrer">PrestaShop (ab Version 1.7)</a></li>
+          <li><a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/issues/8" target="_blank" rel="noopener noreferrer">Shopware (ab Version 6.5)</a></li>
+          <li><a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/issues/5" target="_blank" rel="noopener noreferrer">TYPO3 (ab Version 11)</a></li>
+          <li><a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/issues/3" target="_blank" rel="noopener noreferrer">WooCommerce (Shops)</a></li>
+          <li><a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/issues/2" target="_blank" rel="noopener noreferrer">WordPress (echte Seiten)</a></li>
+          <li><a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/issues/9" target="_blank" rel="noopener noreferrer">Test auf einem echten Mac (ab Version 2.9.0)</a></li>
+        </ul></div>
+      <p class="totop"><a href="#top" data-i="totop">↑ Nach oben</a></p>
+    </div>
+  </section>
+
+  <section id="aktionen" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow" data-i="act_eb">Lösungen auf Knopfdruck</div>
+      <h2 data-i="act_h">37 Aktionen, nach Risiko sortiert</h2>
+      <p class="lead" data-i="act_l">Serveränderungen gibt es nur über diese feste Liste. Keine Aktion startet von allein: Vorschau → ausdrückliche Bestätigung → Sicherung zuerst → Ausführen → Kontrolle.</p>
+      <div class="acols" id="actions"></div>
+      <p class="fn" id="fn1" data-i="act_n"><sup>1</sup> „mit Sicherung“ zeigt das Feld <code>backup</code> aus dem <code>ACTIONS</code>-Verzeichnis. Die Quarantäne (<code>remove_shells</code>) verschiebt Dateien mit Prüfsummenliste und lässt sich über <code>restore_quarantine</code> zurückholen. Das Löschen eines Quarantäne-Ordners (<code>delete_quarantine</code>) ist endgültig. Für Drupal gibt es keine Aktionen.</p>
+      <p class="totop"><a href="#top" data-i="totop">↑ Nach oben</a></p>
+    </div>
+  </section>
+
+  <section id="sicherheit" class="band">
+    <div class="wrap">
+      <div class="eyebrow" data-i="sec_eb">Sicherheit</div>
+      <h2 data-i="sec_h">Was CLAUDIA zusagt</h2>
+      <p class="lead" data-i="sec_l">Und woher CLAUDIA weiß, was gerade gefährlich ist.</p>
+      <div class="grid grid--3">
+        <div class="panel" data-i="sec1"><h3>Nur lesen</h3><p>Prüfungen verändern nichts. Der Test <code>test_readonly.py</code> belegt das gegen eine künstliche Testseite: Nach einem Komplettlauf sind Dateien und Datenbank unverändert.</p></div>
+        <div class="panel" data-i="sec2"><h3>Nur lokal erreichbar</h3><p>Die Oberfläche läuft auf 127.0.0.1, geschützt durch Einmal-Startschlüssel, Cookie, Header und Host/Origin-Prüfung.</p></div>
+        <div class="panel" data-i="sec3"><h3>Keine Geheimnisse</h3><p>Passwörter und API-Schlüssel werden nicht gespeichert oder exportiert und in Berichten maskiert.</p></div>
+        <div class="panel" data-i="sec4"><h3>Nur verschlüsselt</h3><p>SSH zum Server, https zu Webseiten und Online-Quellen. Unverschlüsselte Verbindungen gibt es nicht.</p></div>
+        <div class="panel" data-i="sec5"><h3>Aktuelle Bedrohungslage</h3><p>Vor jedem Lauf lädt CLAUDIA neue Meldungen aus der NVD (CVE) und die Joomla-Liste verwundbarer Erweiterungen (VEL) und gleicht sie mit Version und Erweiterungen ab. <code>CLAUDIA_OFFLINE</code> schaltet das ab.</p></div>
+        <div class="panel" data-i="sec6"><h3>Rückweg statt Löschen</h3><p>Verdächtige Dateien kommen in Quarantäne (verschoben, mit SHA-256-Liste) und lassen sich je Datei zurückholen.</p></div>
+      </div>
+      <p class="totop"><a href="#top" data-i="totop">↑ Nach oben</a></p>
+    </div>
+  </section>
+
+  <section id="technik" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow" data-i="tech_eb">Technik</div>
+      <h2 data-i="tech_h">Was im Hintergrund läuft</h2>
+      <p class="lead" data-i="tech_l">Python-Standardbibliothek plus paramiko, das Startfenster nutzt PySide6. Die Oberfläche ist Vanilla JS und CSS ohne Build-Schritt.</p>
+      <ol class="chain">
+        <li data-i="ch1"><strong>start.bat</strong>einzige Startdatei (Mac: start.command), richtet beim ersten Start .venv und PySide6 ein</li>
+        <li data-i="ch2"><strong>launcher.py</strong>Startfenster (PySide6, Rückfall tkinter), paramiko, Selbsttest</li>
+        <li data-i="ch3"><strong>server.py</strong>127.0.0.1, Startschlüssel → Cookie</li>
+        <li data-i="ch4"><strong>window.py</strong>Programmfenster: pywebview → Edge/Chrome → Browser</li>
+      </ol>
+      <div class="grid grid--3">
+        <div class="panel" data-i="tp1"><h3>Prüf-Engine</h3>
+          <dl class="wwh"><dt>Was</dt><dd>Prüfungen registrieren sich per <code>@check</code>-Dekorator.</dd><dt>Warum</dt><dd>Neue Prüfungen ohne Umbau des Kerns.</dd><dt>Wie</dt><dd><code>engine.py</code> führt aus, Ergebnisse sind <code>CheckResult</code> mit <code>ok | info | warn | crit</code>. Zugriff über <code>runner.py</code> (nur lesend).</dd></dl></div>
+        <div class="panel" data-i="tp2"><h3>Aktions-Whitelist</h3>
+          <dl class="wwh"><dt>Was</dt><dd>Feste Aktionen in <code>actions.py</code>.</dd><dt>Warum</dt><dd>Keine frei eingegebenen Befehle.</dd><dt>Wie</dt><dd>Vorschau, Bestätigung, Sicherung zuerst, Abbruch ohne gültige Sicherung, danach Kontrolle.</dd></dl></div>
+        <div class="panel" data-i="tp3"><h3>Mehrsprachigkeit</h3>
+          <dl class="wwh"><dt>Was</dt><dd>Deutsch und US-Englisch.</dd><dt>Warum</dt><dd>Weitere Sprachen als reine Textdatei.</dd><dt>Wie</dt><dd><code>lang/[code].json</code>, satzweise Übersetzung, maschinell übersetzt.</dd></dl></div>
+      </div>
+      <p class="totop"><a href="#top" data-i="totop">↑ Nach oben</a></p>
+    </div>
+  </section>
+
+  <section id="grenzen" class="band">
+    <div class="wrap">
+      <div class="eyebrow" data-i="lim_eb">Ehrlichkeit</div>
+      <h2 data-i="lim_h">Ehrliche Grenzen</h2>
+      <p class="lead" data-i="lim_l">Nichts wird behauptet, was nicht getestet wurde.</p>
+      <p class="callout" data-i="lim_c"><strong>Wichtig:</strong> „Keine Auffälligkeiten“ beweist keine Sauberkeit. Die Erkennung beruht auf bekannten Mustern.</p>
+
+      <details class="acc" open><summary data-i="la1s">Testumfang</summary><ul data-i="la1">
+        <li>Online-Quellen (Joomla-Listen, NVD, GitHub-Originale, api.wordpress.org, Safe Browsing, JED) wurden nur gegen Nachbildungen getestet, nicht live.</li>
+        <li>WordPress (auch WooCommerce) wurde nur gegen eine künstliche Testseite geprüft, nicht gegen echte Installationen oder Shops. Die Plugin-Prüfsummen (Prüfung <code>wp_plugin_integrity</code>) sind gegen Beispieldaten getestet, nicht gegen die Live-Schnittstelle von wordpress.org. Als bekannte Webhook-Dienste sind nur Zapier, Slack und Make verifiziert.</li>
+        <li>Drupal (ab Version 8), TYPO3, Contao, PrestaShop und Shopware wurden nur auf nachgebauten Testwelten geprüft, nicht gegen echte Installationen. Bei Drupal fehlen außerdem echte updates.drupal.org-Antworten, echte Tabellen und Felder und ein echter Kernvergleich; Drupal 7 wird nur erkannt und als nicht unterstützt gemeldet.</li>
+        <li>Qt-Startfenster, Tk-Rückfall, <code>start.bat</code> mit Konsolen-Bootstrap, PySide6-Installation, rahmenloses Programmfenster (Ziehen, Größe), der Lösch-Helfer der Deinstallation und das Windows-Löschskript (.cmd) wurden nur mit Attrappen getestet, nicht auf echtem Windows.</li>
+        <li>Die Mac-Fassung (seit 2.9.0) wurde nicht auf einem echten Mac getestet (nur Linux-Nachstellung und GitHub-macOS-Rechner mit Auswahl). Ungeprüft sind Fenster, Dock-Symbol, Python-Installation und das Gatekeeper-Verhalten (Rechtsklick > Öffnen nötig). Keine Apple-Signatur oder Notarisierung.</li>
+        <li>Die einzelne Programmdatei (PyInstaller) und der Installer wurden unter Linux getestet (Bau, Selbsttest); Windows- und Mac-Läufe und das erste automatisch gebaute Release stehen noch aus. Der Windows-Lauf auf GitHub prüft nur eine Auswahl der Tests.</li>
+        <li>Das Paket ist nicht digital signiert und nicht mit einem Virenscanner geprüft. SmartScreen kann warnen.</li>
+      </ul></details>
+
+      <details class="acc"><summary data-i="la2s">Prüfungen</summary><ul data-i="la2">
+        <li>PHP-Einstellungen werden über die Kommandozeile gelesen und können von der Webseite abweichen.</li>
+        <li><code>ps</code>, <code>crontab</code> und <code>ssh-keygen</code> sind je nach Hoster gesperrt (dann meldet die Prüfung ihre Grenze). Cronjobs im Kundenbereich des Hosters sind nicht sichtbar.</li>
+        <li>Der Speicherort der Joomla-API-Tokens ist nicht gegen jede Joomla-Version geprüft.</li>
+        <li>CSP-Vorschlag nur aus der Startseite; der Verwaltungsbereich braucht lockerere Regeln. Die Syntax wird erklärt, aber nicht vollständig validiert.</li>
+        <li>Support-Ende-Termine nach endoflife.date (Stand 2026-11-07), nicht einzeln gegen jede Ankündigung geprüft; WordPress hat keine festen Fristen. JED-Bewertungen sind gerundet (Stand 2026-11-02).</li>
+        <li>Safe Browsing braucht den eigenen kostenlosen API-Schlüssel und wurde nur ohne echten Schlüssel getestet. Das Sicherungs-Tool wird erkannt, aber nicht geprüft, wann zuletzt gesichert wurde.</li>
+        <li>Update-Suche: Die Gegenprobe über die Update-Server wurde nur gegen Nachbildungen getestet. „Keine Updates“ erscheint nur bei nachweislich funktionierender Suche; bei Zweifel wird das Ergebnis als nicht verlässlich gemeldet.</li>
+        <li>Die Prüfung „Laufen die automatischen Updates wirklich?“ ist noch nicht an einer echten Seite bestätigt (die Dokumentation von HTProtect war nicht abrufbar).</li>
+      </ul></details>
+
+      <details class="acc"><summary data-i="la3s">Aktionen</summary><ul data-i="la3">
+        <li>Erweiterungs-Updates per Joomla-Kommandozeile wurden nur gegen Testumgebungen geprüft; das Neu-Einspielen des Joomla-Kerns braucht ein geprüftes Paket.</li>
+        <li>PHP-Sperre im Bilder-Ordner: nur Apache/<code>.htaccess</code>, braucht https, nur gegen simulierten Webserver getestet. nginx wird erkannt und zurückgestellt.</li>
+        <li>Quarantäne und Rückholen wurden nur gegen lokale Testwelten unter Linux getestet, nicht gegen echte Hoster, und nutzen GNU <code>stat</code>, <code>sha256sum</code>, <code>mv</code>, <code>cp</code>, <code>awk</code>. Auf BSD-Servern bricht sie je Datei ab.</li>
+        <li>Der Webroot des Hosters ist unbekannt. Geprüft wird nur, ob das Home-Verzeichnis im Seitenordner liegt. Liegt der Webroot oberhalb des Seitenordners im Home, bleibt nur die mitgelegte Zugriffssperre (<code>.htaccess</code>, <code>index.html</code>).</li>
+        <li>Rückholen kann den Besitzer nicht setzen und stellt auch echte Schadsoftware wieder her, wenn sie gewählt wird. Das Löschen eines Quarantäne-Ordners ist endgültig (kein Rückweg, keine Sicherung).</li>
+        <li>Bei Platzmangel schlägt das Verschieben über Dateisystemgrenzen fehl, das Original bleibt dann liegen.</li>
+        <li>Die Kontrolle nach einer Aktion zählt Funde statt Dateien, überschreibt keinen gespeicherten Bericht und prüft weder Updates noch Sicherungen. Schreibschutz: Ein Dateiwächter ist nicht sicher erkennbar, es gibt nur einen Hinweis und einen Schreibrechte-Test.</li>
+        <li>Sicherungsordner im öffentlichen Bereich: Zufallsname und <code>.htaccess</code> sind nur eine Notlösung, nicht jeder Server beachtet <code>.htaccess</code>.</li>
+        <li>Sicherheits- und Sicherungs-Erweiterung installieren: WordPress-Weg nur gegen eine WP-CLI-Attrappe getestet. Für Joomla nur der Store-Link, außer der Hersteller bietet eine geprüfte öffentliche Update-Adresse an.</li>
+      </ul></details>
+
+      <details class="acc"><summary data-i="la4s">Sprache</summary><ul data-i="la4">
+        <li>Englische Texte sind maschinell erstellt (7594 Sätze) und nicht von Muttersprachlern geprüft. Das Tk-Startfenster, Dateiinhalte und Namen der Seite sowie einige dynamisch zusammengesetzte Texte bleiben deutsch.</li>
+        <li>Der Zugangsschutz hält fremde Skripte fern, nicht jemanden, der den Programmcode auf dem PC ändert.</li>
+      </ul></details>
+
+      <h2 class="section-gap" data-i="road_h">Ausblick: vorgemerkt für spätere Releases</h2>
+      <div class="panel" data-i="road"><table class="table">
+        <thead><tr><th scope="col">ID</th><th scope="col">Vorhaben (nur vorgemerkt, nichts davon ist umgesetzt)</th></tr></thead>
+        <tbody>
+          <tr><td>Als Nächstes</td><td>Erstes Release v2.18.0 über die automatische Veröffentlichung auf GitHub; Praxistests unter Windows und Mac</td></tr>
+          <tr><td>Später</td><td>Prüfungen für automatische Updates bei Drupal (Modul „Automatic Updates“) und TYPO3, weitere Webhook-Dienste aus offiziellen Quellen, Drupal-Logo</td></tr>
+          <tr><td>Option</td><td>Externer Modus: nur Abruf von außen ohne SSH, als eigene Entscheidung</td></tr>
+          <tr><td>Zukunft</td><td>Signierte Wissensdaten und Releases (digitale Unterschrift Ed25519; technisch vorbereitet, noch nicht eingeschaltet)</td></tr>
+        </tbody></table></div>
+      <p class="totop"><a href="#top" data-i="totop">↑ Nach oben</a></p>
+    </div>
+  </section>
+
+  <section id="download" class="band alt">
+    <div class="wrap">
+      <div class="eyebrow" data-i="ins_eb">Download</div>
+      <h2 data-i="ins_h">So lädst du CLAUDIA herunter und installierst es</h2>
+      <p class="lead" data-i="ins_l">Vom Download bis zur ersten Prüfung: vier Schritte. CLAUDIA läuft auf deinem Windows-PC und verbindet sich per SSH mit deiner Seite.</p>
+      <div class="dl-box">
+        <a id="dlBtn" class="btn primary big" href="#download" rel="noopener noreferrer" data-i="ins_btn">Von GitHub herunterladen</a>
+        <p id="dlHint" class="dl-hint" data-i="ins_hint" hidden>Der Download-Link ist noch nicht eingetragen. Trage die GitHub-Adresse in <code>assets/scripts.js</code> ein (<code>GITHUB_REPO</code> oder <code>DOWNLOAD_URL</code>).</p>
+      </div>
+      <ol class="steps">
+        <li class="step"><span class="no" aria-hidden="true">01</span><div data-i="ins1"><h3>Herunterladen</h3><p>Lade die ZIP-Datei <code>Claudia_v[Version].zip</code> aus dem neuesten Release auf GitHub herunter. Zusätzlich baut die automatische Veröffentlichung einen Windows-Installer sowie je ein Windows- und Mac-Paket als einzelne Programmdatei; die ersten Läufe stehen noch aus.</p></div></li>
+        <li class="step"><span class="no" aria-hidden="true">02</span><div data-i="ins2"><h3>Kontrollieren</h3><p>Vergleiche die SHA-256-Prüfsumme der heruntergeladenen Datei mit dem Wert in den Release Notes bzw. in der Datei <code>SHA256SUMS.txt</code> (Anhang im Release). Die Datei <code>PRUEFSUMMEN.txt</code> im Paket enthält Prüfsummen zum Paket. Das schützt nur vor Veränderung nach dem Bauen, nicht vor Fehlern im Build. Das Paket ist nicht digital signiert, deshalb kann Windows SmartScreen warnen (siehe <code>SICHERHEIT.txt</code>).</p></div></li>
+        <li class="step"><span class="no" aria-hidden="true">03</span><div data-i="ins3"><h3>Entpacken und starten</h3><p>Entpacke das Paket in einen Ordner deiner Wahl und starte die Datei <code>start.bat</code> per Doppelklick (Mac: <code>start.command</code>, Rechtsklick &gt; Öffnen). Das ist die einzige Startdatei.</p></div></li>
+        <li class="step"><span class="no" aria-hidden="true">04</span><div data-i="ins4"><h3>Erster Start</h3><p>Beim ersten Start richtet <code>start.bat</code> in der Konsole die Python-Umgebung (<code>.venv</code>) und PySide6 ein. Danach öffnet sich das Startfenster, installiert paramiko (optional pywebview) und führt einen Selbsttest aus. Dann öffnet sich das Programmfenster. Beim Start sucht CLAUDIA außerdem nach einer neuen Version auf GitHub; du kannst abbrechen, überspringen oder installieren.</p></div></li>
+      </ol>
+      <div class="grid grid--2 grid--after">
+        <div class="panel" data-i="ins_req"><h3>Voraussetzungen</h3>
+          <ul><li>Ein Windows-PC (die Mac-Fassung ist nicht auf einem echten Mac getestet).</li><li>Python ist die Grundlage. Die Einrichtung übernimmt CLAUDIA beim ersten Start selbst.</li><li>Eine Internetverbindung beim ersten Start, damit die benötigten Pakete installiert werden können.</li><li>SSH-Zugang zu der Seite, die du prüfen willst (Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop oder Shopware).</li></ul></div>
+        <div class="panel" data-i="ins_un"><h3>Deinstallation</h3>
+          <p>CLAUDIA bringt ein Deinstallationsfenster mit. Es entfernt, was das Programm auf diesem PC angelegt hat. Die laufende <code>.venv</code> wird nach dem Schließen von einem unsichtbaren Helfer gelöscht. Quarantäne-Ordner auf dem Server lassen sich mit der Aktion <code>delete_quarantine</code> im Programm löschen.</p></div>
+      </div>
+      <div class="section-gap">
+        <div class="eyebrow" data-i="dash_eb">Dashboard</div>
+        <h2 data-i="dash_h">Zahlen zu CLAUDIA</h2>
+      </div>
+      <div class="stats" id="dash" aria-live="polite"></div>
+      <p class="fn" data-i="dash_n">Downloads zählen nur die Release-Dateien auf GitHub, nicht den Quelltext-Download und keine Klone. GitHub kennt keine Bewertungen, deshalb zeigt das Dashboard die Sterne.</p>
+      <p class="totop"><a href="#top" data-i="totop">↑ Nach oben</a></p>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <p data-i="foot">Freeware, kostenlos und ohne jegliche Gewährleistung oder Erfolgsgarantie. vibecoded with Claude (Anthropic) by <a href="https://github.com/conejito-vipe" target="_blank" rel="noopener noreferrer">conejito-vipe</a> with love ❤️. Quelltext offen lesbar.<br>Prüfungen sind nur lesend. Änderungen am Server auf eigene Gefahr und nur über die selbst zu aktivierenden Buttons.</p>
+  <p class="stand" data-i="foot2">CLAUDIA 2.18.0 · Dokumentationsstand 2026-11-24 · <a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner" target="_blank" rel="noopener noreferrer">GitHub-Repository</a></p>
+</footer>
+
+</body>
+</html>
