@@ -103,7 +103,8 @@ def app_mode_args(exe: str, url: str, profile: str) -> List[str]:
 
 
 class WindowApi:
-    """Was die Seite im Programmfenster tun darf: nur die eigene Titelleiste bedienen (Minimieren, Maximieren, Schließen). Sonst nichts."""
+    """Was die Seite im Programmfenster tun darf: die eigene Titelleiste bedienen (Minimieren, Maximieren, Schließen) und das Support-Paket
+    über den Speichern-Dialog von Windows/macOS ablegen. Den Inhalt erzeugt das Programm selbst; die Seite kann keinen Text und keinen Pfad vorgeben."""
 
     def __init__(self, owner: "Window", frameless: bool):
         self._owner = owner
@@ -174,6 +175,34 @@ class WindowApi:
         except Exception:
             return False
         return True
+
+    def save_support_package(self) -> str:
+        """Speichern-Dialog für das Support-Paket. Rückgabe: gespeicherter Pfad, "" wenn abgebrochen. Der Text kommt vom Programm (ohne Zugangsdaten)."""
+        w = self._owner._win
+        app = getattr(self._owner.srv, "app", None)
+        if w is None or app is None:
+            return ""
+        text = app.support_text()
+        try:
+            import webview  # type: ignore
+            kind = getattr(webview, "SAVE_DIALOG", None)
+            if kind is None:
+                kind = webview.FileDialog.SAVE
+        except Exception:
+            return ""
+        name = "CLAUDIA-Support-%s.txt" % time.strftime("%Y%m%d-%H%M%S")
+        try:
+            res = w.create_file_dialog(kind, directory=getattr(app, "reports", "") or "", save_filename=name, file_types=("Textdatei (*.txt)",))
+        except TypeError:
+            res = w.create_file_dialog(kind, save_filename=name)
+        path = res[0] if isinstance(res, (list, tuple)) and res else (res if isinstance(res, str) else "")
+        if not path:
+            return ""
+        if not path.lower().endswith(".txt"):
+            path += ".txt"
+        with open(path, "w", encoding="utf-8", newline="\n") as fh:
+            fh.write(text)
+        return path
 
     def set_size(self, width: Any, height: Any) -> bool:
         """Fenstergröße ändern (nur mit eigener Titelleiste, nicht im maximierten Zustand); begrenzt auf sinnvolle Werte. Die linke obere Ecke bleibt stehen."""

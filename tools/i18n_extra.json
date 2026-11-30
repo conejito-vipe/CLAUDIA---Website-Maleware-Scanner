@@ -74,5 +74,10 @@
 "Trusted Types": "Trusted Types",
 "Trusted-Types-Richtlinien": "Trusted Types policies",
 "nichts (gesperrt)": "nothing (blocked)",
-"Dateisystem-Adressen": "filesystem addresses"
+"Dateisystem-Adressen": "filesystem addresses",
+"Kritische Funde von %s auf %s gesunken.": "Critical findings went down from %s to %s.",
+"Kritische Funde von %s auf %s gestiegen.": "Critical findings went up from %s to %s.",
+"Hinweise von %s auf %s gesunken.": "Notices went down from %s to %s.",
+"Andere Webseite gewählt: Die Verbindung zu %s wurde getrennt.": "Another website selected: the connection to %s was closed.",
+"Gespeichert: %s. Hänge die Datei an dein GitHub-Issue.": "Saved: %s. Attach the file to your GitHub issue."
 }

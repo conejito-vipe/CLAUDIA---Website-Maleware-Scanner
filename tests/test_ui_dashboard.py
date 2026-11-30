@@ -138,7 +138,24 @@ class Ui(unittest.TestCase):
         pg.click("text=Support-Paket erstellen")
         pg.wait_for_selector("#dash-msg textarea")
         self.assertIn("CLAUDIA Support-Paket", pg.input_value("#dash-msg textarea"))
+        self.assertEqual(len(glob.glob(os.path.join(self.base, "b", "support_*.txt"))), 0)            # 3.1.4: erst Vorschau, gespeichert wird nach Bestätigung
+        pg.click("#dash-msg >> text=Speichern unter")                                                    # ohne Programmfenster: Notfall-Weg in den Berichte-Ordner
+        pg.wait_for_selector("#dash-msg .notice.ok >> text=Gespeichert:")
         self.assertEqual(len(glob.glob(os.path.join(self.base, "b", "support_*.txt"))), 1)
+
+    def test_other_site_disconnects_after_notice_314(self):
+        pg = self.page()
+        pg.evaluate("""() => { window.__dc = 0; window.disconnect = async () => { window.__dc++; S.conn = null; };
+            S.form.host = 'ssh.a.de'; S.form.user = 'u'; S.form.site_dir = 'html'; S.form.url = 'https://a.de';
+            S.conn = { mode: 'ssh' }; S.connIdent = connIdent(S.form); go('connect'); }""")
+        pg.wait_for_selector("#f-url")
+        pg.fill("#f-url", "https://www.a.de/")                                     # gleiche Domain (www, Schrägstrich): keine Trennung
+        pg.dispatch_event("#f-url", "change")
+        self.assertEqual(pg.evaluate("window.__dc"), 0)
+        pg.fill("#f-url", "https://b.de")
+        pg.dispatch_event("#f-url", "change")
+        pg.wait_for_function("window.__dc === 1")
+        self.assertIn("Verbindung zu", pg.inner_text("body"))                       # Hinweis (Toast) nennt die getrennte Seite
 
     def test_nachkontrolle_wird_angezeigt(self):
         from claudia import verlauf

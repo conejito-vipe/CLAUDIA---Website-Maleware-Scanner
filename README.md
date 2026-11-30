@@ -77,4 +77,4 @@ CLAUDIA is made publicly available for testing and ongoing development. See the 
 - **No modification, no redistribution:** the software must not be modified or passed on to third parties, not even unchanged. The source code is there to be read and inspected.
 - **Exclusions:** political parties, as well as associations or groups that are classified as a right-wing extremist effort by the Office for the Protection of the Constitution (federal or state) or that are banned, are excluded from using this software (details in the [LICENSE](LICENSE)).
 
-Without any warranty or guarantee of success. Changes to servers are at your own risk. vibecoded with Claude (Anthropic) by conejito-vipe with love ❤️.
+Without any warranty or guarantee of success. Changes to servers are at your own risk. vibecoded for humans not systems with Claude (Anthropic) by conejito-vipe.

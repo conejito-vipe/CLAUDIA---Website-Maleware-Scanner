@@ -476,7 +476,8 @@ li.rated { padding: 3px 0; }
 #upddlg,#licdlg,#dashdlg{width:min(760px,96vw);max-height:92vh;padding:0;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink)}
 #upddlg[open],#licdlg[open],#dashdlg[open]{display:flex;flex-direction:column}
 #upddlg::backdrop{background:rgba(10,20,30,.5)}
-#upd-body{display:flex;flex-direction:column;min-height:0}
+#upd-body{display:flex;flex-direction:column;min-height:0;padding:0}            /* X bündig in der Ecke (ohne den Innenabstand von .dlg) */
+#upddlg .uni-foot{border-top:0;padding-bottom:9px}                               /* keine Trennlinie, halber Abstand unten */
 .upd-notes{max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word;font:13px/1.5 Consolas,"Cascadia Mono",monospace;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:8px 0}
 .upd-bar{height:10px;border-radius:999px;background:var(--line);overflow:hidden;margin:12px 0 6px}.upd-bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
 #updbtn.has-upd{color:var(--accent);font-weight:700}
@@ -665,10 +666,17 @@ html.has-titlebar .bar { bottom: var(--foot-h); }
 .hnum { font-family: Consolas, monospace; font-size: 12px; color: var(--muted); text-align: right; }
 .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin: 6px 0 0; }
 .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 5px; vertical-align: -1px; }
-.analysis { margin: 0; padding: 0; list-style: none; }
-.analysis li { padding: 9px 0; border-bottom: 1px solid var(--line); font-size: 13px; line-height: 1.45; }
-.analysis li:last-child { border-bottom: 0; }
-.analysis button { background: none; border: 0; padding: 0; color: var(--accent); cursor: pointer; font: inherit; text-decoration: underline; }
+.analysis { margin: 0; padding: 0; }
+.analysis .ana-filter { display: flex; gap: 6px; margin: 0 0 10px; }
+.analysis .ana-filter .on { border-color: var(--accent); color: var(--accent); }
+.analysis .ana-site { padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+.analysis .ana-site:last-child { border-bottom: 0; }
+.analysis .ana-name { display: block; margin: 0 0 6px; padding: 0; background: none; border: 0; font: inherit; font-weight: 700; font-size: 14px; color: var(--accent); cursor: pointer; text-align: left; }
+.analysis div.ana-name { color: inherit; cursor: default; }
+.analysis .ana-site.on .ana-name { text-decoration: underline; }
+.analysis ul { margin: 0; padding: 0; list-style: none; }
+.analysis li { display: grid; grid-template-columns: 96px 1fr; gap: 10px; align-items: baseline; padding: 4px 0; font-size: 13px; line-height: 1.45; }
+.analysis li .badge { justify-self: start; }
 .sitecard { background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--sc, var(--line)); border-radius: 8px; padding: 14px 16px; margin: 0 0 12px; }
 .sitecard h3 { margin: 0 0 6px; font-size: 16px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .sitecard .meta { display: flex; flex-wrap: wrap; gap: 6px 16px; color: var(--muted); font-size: 12.5px; margin-bottom: 10px; }

@@ -883,8 +883,22 @@ class App:
         except (actions.ActionError, RunnerError, ApiError) as e:
             raise ApiError(str(e) or "Nicht möglich.", 502)
 
-    def support_package(self) -> Dict[str, Any]:
-        """Support-Paket (Textdatei ohne Zugangsdaten und Serveradresse) erstellen und im Berichte-Ordner ablegen."""
+    def support_package(self, save: bool = True) -> Dict[str, Any]:
+        """Support-Paket (Textdatei ohne Zugangsdaten und Serveradresse). save=False: nur der Text zur Vorschau (gespeichert wird dann über den
+        Speichern-Dialog des Fensters, siehe window.WindowApi.save_support_package); save=True: im Berichte-Ordner ablegen (Notfall-Modus im Browser)."""
+        text = self.support_text()
+        if not save:
+            return {"ok": True, "text": text, "file": ""}
+        path = os.path.join(self.reports, "support_%s.txt" % time.strftime("%Y%m%d-%H%M%S"))
+        try:
+            os.makedirs(self.reports, exist_ok=True)
+            with open(path, "w", encoding="utf-8", newline="\n") as fh:
+                fh.write(text)
+        except OSError as e:
+            raise ApiError("Die Datei konnte nicht gespeichert werden (%s). Ordner: %s" % (e.strerror or e, self.reports), 500)
+        return {"ok": True, "file": path, "text": text}
+
+    def support_text(self) -> str:
         c = self.conn or {}
         hide = [c.get("password", ""), getattr(self, "db_password", ""), c.get("host", ""), c.get("user", ""), c.get("site_dir", ""), (self.info or {}).get("host", ""),
                 (self.info or {}).get("user", "")] + list(getattr(self, "secret_opts", []))
@@ -903,16 +917,8 @@ class App:
             pass
         key = self._site()[0]
         acts = [a for a in verlauf.load(self.dir)["actions"] if not key or a["site"] == key]
-        text = support.build(__version__, self.info or {}, res, acts, log, str(self.advisories.get("stand", "")), [str(x) for x in hide],
+        return support.build(__version__, self.info or {}, res, acts, log, str(self.advisories.get("stand", "")), [str(x) for x in hide],
                              prog_log=plog)
-        path = os.path.join(self.reports, "support_%s.txt" % time.strftime("%Y%m%d-%H%M%S"))
-        try:
-            os.makedirs(self.reports, exist_ok=True)
-            with open(path, "w", encoding="utf-8", newline="\n") as fh:
-                fh.write(text)
-        except OSError as e:
-            raise ApiError("Die Datei konnte nicht gespeichert werden (%s). Ordner: %s" % (e.strerror or e, self.reports), 500)
-        return {"ok": True, "file": path, "text": text}
 
     # ------------------------------------------------------------ Programm-Update (siehe appupdate.py)
     def selfupd_state(self) -> Dict[str, Any]:
@@ -1813,7 +1819,7 @@ class Handler(BaseHTTPRequestHandler):
             if method == "POST" and path == "/api/dashboard-verify":
                 return self._json(app.dashboard_verify(body))
             if method == "POST" and path == "/api/support-package":
-                return self._json(app.support_package())
+                return self._json(app.support_package(save=body.get("save") is not False), translate=False)
             if method == "GET" and path == "/api/license":
                 return self._json(lizenz.state(app.dir))
             if method == "POST" and path == "/api/license-set":

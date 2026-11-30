@@ -200,7 +200,7 @@ class Statics(unittest.TestCase):
 
     def test_footer_text_everywhere(self):
         html = re.sub(r"<a [^>]*>(conejito-vipe)</a>", r"\1", self.read("claudia", "web", "index.html"))   # seit 2.15.0 ist der Name ein Link zum GitHub-Profil
-        self.assertIn("vibecoded with Claude (Anthropic) by conejito-vipe with love", html)
+        self.assertIn("vibecoded for humans not systems with Claude (Anthropic) by conejito-vipe", html)        # 3.1.4: neuer Wortlaut
         self.assertIn('href="https://github.com/conejito-vipe"', self.read("claudia", "web", "index.html"))
 
     def test_uninstall_dialog_uses_fixed_head_and_foot(self):

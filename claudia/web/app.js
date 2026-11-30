@@ -191,12 +191,19 @@ function lStart() {
   });
   L.obs.observe(document.documentElement, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: L_ATTRS });
 }
+/* Codezeilen in der Fußzeile: beim Bauen gezählt (ohne Kommentare und Docstrings); Tausendertrennzeichen wie in der gewählten Sprache (28.083 / 28,083). */
+function showLoc() {
+  if (!(S.init && S.init.loc > 0)) return;
+  $("#locn").textContent = Number(S.init.loc).toLocaleString(L.code === "de" ? "de-DE" : "en-US");
+  $("#loc").hidden = false;
+}
 function applyLang(payload) {
   setCatalog(payload);
   const m = (payload && payload.meta) || {};
   document.documentElement.lang = m.html || L.code;
   lStart();
   lWalk(document.body);
+  showLoc();
 }
 /* Dokumentation (Handbuch, Änderungen, Prüfkatalog mit Suche) im Hauptfenster, mit derselben Seitenleiste */
 async function openHelp() {
@@ -467,6 +474,7 @@ function field(label, input, hint, id) {
 }
 function bind(el, key) {
   el.addEventListener("input", () => { S.form[key] = el.type === "checkbox" ? el.checked : el.value; });
+  if (["host", "user", "site_dir", "url"].includes(key)) el.addEventListener("change", () => disconnectIfOtherSite());      // erst nach dem Verlassen des Feldes, nicht bei jedem Tastendruck
   return el;
 }
 
@@ -663,6 +671,7 @@ async function testConnection(trustFp, weak) {
       S.connError = { error: "Verbindung abgebrochen, der Server wurde nicht bestätigt." }; render(); return;
     }
     S.conn = r.info;
+    S.connIdent = connIdent(f);
     await reloadInit();
     if (f.save && f.profname.trim()) {
       const p = await api("/api/profile/save", { name: f.profname.trim(), data: formData() });
@@ -710,6 +719,23 @@ async function noServer() {
   } catch (e) { S.busy = false; S.connError = e; render(); }
 }
 
+/* Andere Webseite gewählt, während noch eine Verbindung steht: Hinweis zeigen und die alte Verbindung trennen
+   (sonst liefen Prüfungen und Aktionen weiter gegen die vorige Seite). */
+function connIdent(f) {
+  const host = s => String(s || "").trim().toLowerCase();
+  const dom = u => host(u).replace(/^https?:\/\//, "").replace(/\/.*$/, "").replace(/^www\./, "");
+  return { host: host(f.host), user: host(f.user), dir: String(f.site_dir || "").trim().replace(/\/+$/, ""), dom: dom(f.url) };
+}
+function sameSite(a, b) { return !!a && !!b && a.host === b.host && a.user === b.user && a.dir === b.dir && a.dom === b.dom; }
+async function disconnectIfOtherSite() {
+  if (!S.conn || !S.connIdent || S.running || S.busy) return;
+  const now = connIdent(S.form);
+  if (sameSite(now, S.connIdent)) return;
+  const was = S.connIdent.dom || S.connIdent.host;
+  S.connIdent = null;
+  toast(tr("Andere Webseite gewählt: Die Verbindung zu") + " " + was + " " + tr("wurde getrennt."));
+  try { await disconnect(); } catch (e) { S.conn = null; render(); }
+}
 function loadProfile(name) {
   const p = (S.init.profiles || {})[name];
   const f = S.form;
@@ -720,6 +746,7 @@ function loadProfile(name) {
     S.set.log_dir = p.log_dir || ""; S.set.allow_hosts = p.allow_hosts || ""; S.set.mask_ips = p.mask_ips !== false;
   }
   render();
+  disconnectIfOtherSite();
 }
 async function deleteProfile(name) {
   const r = await api("/api/profile/delete", { name });
@@ -743,7 +770,7 @@ async function reloadInit() {
 async function disconnect() {
   await api("/api/disconnect", {});
   S.db = { custom: false, host: "", port: "", user: "", name: "", prefix: "", password: "", filled: false, busy: false, test: null, err: "" };
-  S.conn = null; S.results = []; S.next = 0; S.summary = null; S.hoster = null; S.form.password = "";
+  S.conn = null; S.connIdent = null; S.results = []; S.next = 0; S.summary = null; S.hoster = null; S.form.password = "";
   await reloadInit();
   go("connect");
 }
@@ -1984,6 +2011,8 @@ function updFrame(title, scroll, foot) {
     h("div", { class: "uni-scroll" }, scroll),
     foot ? h("div", { class: "uni-foot" }, foot) : null);
   if (!dlg.open) dlg.showModal();
+  const first = box.querySelector(".uni-foot .btn.primary:not([disabled])") || box.querySelector(".uni-foot .btn:not([disabled])");     // Fokus auf die Hauptschaltfläche, nicht auf das X
+  if (first) first.focus(); else box.querySelector(".dlg-x")?.blur();
 }
 async function openUpdate(manual) {
   const dlg = $("#upddlg");
@@ -2099,22 +2128,44 @@ function dashStackBar(counts) {
 }
 function topFindingTitle(s) { const f = (s.findings || []).find(x => x.sev === "crit") || (s.findings || [])[0]; return f ? f.title : ""; }
 /* Auswertung in Sätzen, aus den Zahlen des Verlaufs; wer einen Punkt anklickt, springt zur Seite */
+/* Auswertung je Seite: erst die Webseite, darunter kritisch (rot), prüfen (gelb), Info (blau); alle Zeilen gleich eingerückt. */
+const ANA_ORDER = { crit: 0, warn: 1, info: 2 };
 function dashAnalysis(d) {
   const out = [];
   for (const s of d.sites) {
-    if (s.counts.crit) out.push({ lvl: "crit", site: s.site, text: s.title + ": " + plural(s.counts.crit, "kritischer Fund", "kritische Funde") + "." + (topFindingTitle(s) ? " Zuerst prüfen: " + topFindingTitle(s) + "." : "") });
+    const it = [];
+    if (s.counts.crit) it.push({ lvl: "crit", text: plural(s.counts.crit, "kritischer Fund", "kritische Funde") + "." + (topFindingTitle(s) ? " Zuerst prüfen: " + topFindingTitle(s) + "." : "") });
     if (s.history.length >= 2) {
       const a = s.history[0], b = s.history[s.history.length - 1];
-      if (b.crit < a.crit) out.push({ lvl: "ok", site: s.site, text: s.title + ": kritische Funde von " + a.crit + " auf " + b.crit + " gesunken." });
-      else if (b.crit > a.crit) out.push({ lvl: "crit", site: s.site, text: s.title + ": kritische Funde von " + a.crit + " auf " + b.crit + " gestiegen." });
-      else if (b.warn < a.warn) out.push({ lvl: "ok", site: s.site, text: s.title + ": Hinweise von " + a.warn + " auf " + b.warn + " gesunken." });
+      if (b.crit < a.crit) it.push({ lvl: "info", text: "Kritische Funde von " + a.crit + " auf " + b.crit + " gesunken." });
+      else if (b.crit > a.crit) it.push({ lvl: "crit", text: "Kritische Funde von " + a.crit + " auf " + b.crit + " gestiegen." });
+      else if (b.warn < a.warn) it.push({ lvl: "info", text: "Hinweise von " + a.warn + " auf " + b.warn + " gesunken." });
     }
-    if (s.compare && (s.compare.new || []).length) out.push({ lvl: "warn", site: s.site, text: s.title + ": " + plural(s.compare.new.length, "neuer Fund", "neue Funde") + " seit der Prüfung davor." });
-    for (const t of s.hints) out.push({ lvl: "warn", site: s.site, text: s.title + ": " + t });
+    if (s.compare && (s.compare.new || []).length) it.push({ lvl: "warn", text: plural(s.compare.new.length, "neuer Fund", "neue Funde") + " seit der Prüfung davor." });
+    for (const t of s.hints) it.push({ lvl: "warn", text: t });
+    if (!it.length) it.push({ lvl: "info", text: "Keine auffälligen Punkte." });
+    it.sort((x, y) => ANA_ORDER[x.lvl] - ANA_ORDER[y.lvl]);
+    out.push({ site: s.site, title: s.title, items: it });
   }
-  if (d.totals.fixed) out.push({ lvl: "ok", text: plural(d.totals.fixed, "Fund wurde", "Funde wurden") + " behoben: in einer späteren Prüfung nicht mehr gemeldet." });
-  if (!out.length) out.push({ lvl: "ok", text: "Keine auffälligen Punkte in den bisherigen Prüfungen." });
+  const all = [];
+  if (d.totals.fixed) all.push({ lvl: "info", text: plural(d.totals.fixed, "Fund wurde", "Funde wurden") + " behoben: in einer späteren Prüfung nicht mehr gemeldet." });
+  if (all.length) out.push({ site: "", title: "Alle Seiten", items: all });
   return out;
+}
+const ANA_LABEL = { crit: "Kritisch", warn: "Prüfen", info: "Info" };
+function dashAnalysisView(d, pick) {
+  const groups = dashAnalysis(d).filter(g => !S.dashOnly || !g.site || g.site === pick);
+  const box = h("div", { class: "analysis" });
+  if (d.sites.length > 1) box.append(h("div", { class: "ana-filter small" },
+    h("button", { type: "button", class: "btn mini ghost" + (S.dashOnly ? "" : " on"), onclick: () => { S.dashOnly = false; render(); } }, "Alle Seiten"),
+    h("button", { type: "button", class: "btn mini ghost" + (S.dashOnly ? " on" : ""), onclick: () => { S.dashOnly = true; render(); } }, "Nur gewählte Seite")));
+  for (const g of groups) {
+    box.append(h("div", { class: "ana-site" + (g.site && g.site === pick ? " on" : "") },
+      g.site ? h("button", { type: "button", class: "ana-name", onclick: () => { S.dashPick = g.site; S.dashFind = null; render(); document.getElementById("site-" + String(g.site).replace(/[^a-zA-Z0-9_-]/g, "_"))?.scrollIntoView({ block: "start" }); } }, g.title)
+        : h("div", { class: "ana-name", text: g.title }),
+      h("ul", {}, g.items.slice(0, 8).map(it => h("li", {}, badge(it.lvl, ANA_LABEL[it.lvl]), h("span", { text: it.text }))))));
+  }
+  return box;
 }
 function findingDetail(s, f) {
   const c = (S.init.checks || []).find(x => x.id === f.id);
@@ -2182,13 +2233,33 @@ async function dashExport(fmt, site) {
   try { const r = await api("/api/dashboard-export", { fmt, site }); box.replaceChildren(h("div", { class: "notice ok" }, h("div", {}, "Gespeichert: " + r.file))); }
   catch (e) { box.replaceChildren(h("div", { class: "notice err" }, h("div", {}, e.error || "Nicht möglich."))); }
 }
+/* Support-Paket: erst Vorschau zum Durchlesen, dann "Speichern unter …" (Dialog des Systems), danach Bestätigung mit dem Pfad. */
 async function dashSupport() {
   const box = document.getElementById("dash-msg"); if (!box) return;
-  try {
-    const r = await api("/api/support-package", {});
-    box.replaceChildren(h("div", { class: "notice ok" }, h("div", {}, "Gespeichert: " + r.file + ". Prüfe den Text kurz und hänge die Datei an dein GitHub-Issue.")),
-      h("textarea", { class: "lic-key", readonly: "readonly", rows: "12", text: r.text }));
-  } catch (e) { box.replaceChildren(h("div", { class: "notice err" }, h("div", {}, e.error || "Nicht möglich."))); }
+  let r;
+  try { r = await api("/api/support-package", { save: false }); }
+  catch (e) { box.replaceChildren(h("div", { class: "notice err" }, h("div", {}, e.error || "Nicht möglich."))); return; }
+  const msg = h("div", {});
+  const done = (ok, text) => msg.replaceChildren(h("div", { class: "notice " + (ok ? "ok" : "warn"), style: "margin:8px 0 0" }, h("div", { text })));
+  const saveAs = async () => {
+    try {
+      const api2 = window.pywebview && window.pywebview.api;
+      if (api2 && api2.save_support_package) {
+        const p = await api2.save_support_package();
+        done(!!p, p ? tr("Gespeichert:") + " " + p + ". " + tr("Hänge die Datei an dein GitHub-Issue.") : tr("Nicht gespeichert (abgebrochen)."));
+      } else {
+        const s = await api("/api/support-package", { save: true });
+        done(true, tr("Gespeichert:") + " " + s.file + ". " + tr("Hänge die Datei an dein GitHub-Issue."));
+      }
+    } catch (e) { done(false, (e && (e.error || e.message)) || tr("Die Datei konnte nicht gespeichert werden.")); }
+  };
+  box.replaceChildren(h("div", { class: "dcard", style: "margin-top:14px" }, h("h3", {}, h("span", { text: "Support-Paket: Vorschau" })), h("div", { class: "dbody" },
+    h("p", { class: "small", text: "Lies den Text kurz durch. Er enthält keine Passwörter, keine Server- oder Zugangsdaten. Gespeichert wird erst, wenn du einen Ort wählst." }),
+    h("textarea", { class: "lic-key", readonly: "readonly", rows: "12", text: r.text }),
+    h("div", { class: "actions", style: "margin:8px 0 0" },
+      h("button", { class: "btn primary mini", type: "button", onclick: saveAs }, "Speichern unter …"),
+      h("button", { class: "btn ghost mini", type: "button", onclick: () => box.replaceChildren() }, "Abbrechen")), msg)));
+  box.scrollIntoView({ block: "nearest" });
 }
 function cmsNames() { return { joomla: "Joomla", wordpress: "WordPress", drupal: "Drupal", typo3: "TYPO3", contao: "Contao", prestashop: "PrestaShop", shopware: "Shopware" }; }
 function viewDashboard() {
@@ -2217,14 +2288,11 @@ function viewDashboard() {
     /* Befunde je Seite (Balken, anklickbar) und Auswertung */
     const pick = d.sites.find(s => s.site === S.dashPick) ? S.dashPick : d.sites[0].site;
     S.dashPick = pick;
-    const bars = d.sites.map(s => h("button", { class: "hbar" + (s.site === pick ? " on" : ""), type: "button", title: "Verlauf dieser Seite anzeigen",
-      onclick: () => { S.dashPick = s.site; S.dashFind = null; render(); } },
+    const bars = d.sites.map(s => h("button", { class: "hbar" + (s.site === pick ? " on" : ""), type: "button", title: "Auswertung und Verlauf dieser Seite anzeigen",
+      onclick: () => { S.dashPick = s.site; S.dashOnly = true; S.dashFind = null; render(); } },
       h("span", { class: "hname", text: s.title, title: s.label }), dashStackBar(s.counts), h("span", { class: "hnum", text: s.counts.crit + " / " + s.counts.warn }))); 
     const legend = h("div", { class: "legend" }, ["crit", "warn", "info", "ok"].map(k => h("span", {}, h("i", { style: "background:" + LVL[k] }), LVL_NAME[k])));
-    const items = dashAnalysis(d);
-    const ana = h("ul", { class: "analysis" }, items.slice(0, 14).map(it => h("li", {}, badge(it.lvl, it.lvl === "crit" ? "Kritisch" : it.lvl === "warn" ? "Prüfen" : "Gut", "margin-right:8px"),
-      it.site ? h("button", { type: "button", onclick: () => { S.dashPick = it.site; S.dashFind = null; render(); document.getElementById("site-" + String(it.site).replace(/[^a-zA-Z0-9_-]/g, "_"))?.scrollIntoView({ block: "start" }); } }, it.text) : h("span", { text: it.text }))));
-    if (items.length > 14) ana.append(h("li", { class: "small muted", text: "… und " + (items.length - 14) + " weitere Punkte" }));
+    const ana = dashAnalysisView(d, pick);
     wrap.append(h("div", { class: "dgrid" },
       h("div", { class: "dcard" }, h("h3", {}, h("span", { text: "Befunde je Seite" }), h("span", { class: "small muted", text: "kritisch / Hinweise" })),
         h("div", { class: "dbody" }, bars, legend)),
@@ -2300,7 +2368,6 @@ function renderDashServer() {
       : h("p", { class: "small", text: "Keine Quarantäne-Ordner mit Dateien." }));
     kids.push(h("div", { class: "notice warn" }, h("div", {}, h("strong", { text: "Vollsicherung zurückspielen: bewusst nicht automatisch." }),
       h("div", { class: "small", text: "Das Zurückspielen einer Vollsicherung überschreibt Datenbank und Dateien der laufenden Seite und lässt sich nicht rückgängig machen. Dafür bietet CLAUDIA keine Ein-Klick-Lösung. Frage Claude oder deinen Hoster, bevor du das tust. Dateien aus der Quarantäne zurückholen geht unten." }))));
-    kids.push(h("h4", { text: "Verwalten (jede Aktion zeigt erst die Befehle und braucht deine Bestätigung)" }), h("div", { id: "dash-acts" }));
   }
   box.replaceChildren(...kids.filter(Boolean));
   dashActionsRender();
@@ -2310,7 +2377,17 @@ function dashActionsRender() {
   const list = (S.actions && S.actions.actions) || [], by = {};
   for (const a of list) by[a.id] = a;
   const ids = ["backup_now", "delete_old_backups", "restore_quarantine", "delete_quarantine"].filter(id => by[id] && !by[id].hidden);
-  box.replaceChildren(...(ids.length ? ids.map(id => actionBlock(by[id])) : [h("p", { class: "small", text: "Im Moment gibt es hier nichts zu verwalten." })]));
+  if (!(S.dash && S.dash.connected)) {
+    box.replaceChildren(h("p", { class: "small", text: "Verbinde dich zuerst mit einer Seite (Schritt 1). Dann stehen hier Sicherung anlegen, alte Sicherungen löschen und die Quarantäne zur Verfügung." }));
+    return;
+  }
+  if (!S.actions) {
+    box.replaceChildren(h("p", { class: "small", text: "Lade die Aktionen …" }));
+    if (!S.dashActsLoading) { S.dashActsLoading = true; loadActions(true).finally(() => { S.dashActsLoading = false; dashActionsRender(); }); }
+    return;
+  }
+  box.replaceChildren(h("p", { class: "small muted", text: "Jede Aktion zeigt zuerst die Befehle und braucht deine Bestätigung." }),
+    ...(ids.length ? ids.map(id => actionBlock(by[id])) : [h("p", { class: "small", text: "Im Moment gibt es hier nichts zu verwalten: keine Sicherungen, Protokolle oder Quarantäne-Dateien von CLAUDIA auf dem Server." })]));
 }
 
 /* ------------------------------------------------------------------ Lizenz */
@@ -2407,7 +2484,7 @@ async function openOffer(code, note) {
   autoUpdateCheck();
   loadIntegrity();
   $("#uninstall").addEventListener("click", openUninstall);
-  if (S.init.loc > 0) { $("#locn").textContent = Number(S.init.loc).toLocaleString(); $("#loc").hidden = false; }
+  showLoc();
   if (location.hash === "#uninstall") setTimeout(openUninstall, 300);
   applyPreset("hack");
   if (S.init.demo) S.form.host = "__demo__";
