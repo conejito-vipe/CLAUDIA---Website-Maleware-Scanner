@@ -103,13 +103,33 @@ def _read_any(data: bytes) -> Tuple[Dict[str, str], str, Dict[str, bytes], bool]
     return (f2, m2, n2, True) if m2 else (files, manifest, nested, False)
 
 
+def _subfolder_zip(data: bytes, strip_top: bool, folder: str) -> bytes:
+    """Ein Unterordner des Pakets als eigenes ZIP (für Paket-Sammlungen, die Erweiterungen als entpackte Ordner mitbringen, z. B. packages/com_convertforms/)."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(data)) as zf, zipfile.ZipFile(out, "w", zipfile.ZIP_STORED) as dst:
+        names = [i.filename.replace("\\", "/") for i in zf.infolist() if not i.filename.endswith("/")]
+        tops = {n.split("/", 1)[0] for n in names}
+        pre = (tops.pop() + "/") if strip_top and len(tops) == 1 and all("/" in n for n in names) else ""
+        base = pre + folder.strip("/") + "/"
+        total = 0
+        for i in zf.infolist():
+            n = i.filename.replace("\\", "/")
+            if n.endswith("/") or not n.startswith(base) or ".." in n.split("/"):
+                continue
+            total += i.file_size
+            if i.file_size > MAX_ONE_FILE or total > MAX_UNPACKED:
+                raise ZipProblem("Das Paket ist entpackt zu groß.")
+            dst.writestr(n[len(base):], zf.read(i))
+    return out.getvalue()
+
+
 def resolve_package(data: bytes, ext: Dict[str, Any]) -> Tuple[Dict[str, str], str, bytes, bool]:
     """Das richtige Paket für die Erweiterung finden. Viele Hersteller liefern eine Paket-Sammlung (type="package"),
     in der die eigentliche Erweiterung als eigenes ZIP steckt (z. B. packages/plg_system_acf.zip). -> (Dateien, Manifest, ZIP-Bytes, Oberordner entfernt)."""
     files, manifest, nested, top = _read_any(data)
     root = parse_xml(manifest)
     kind = str(ext.get("type") or "").lower()
-    if root is None or (root.get("type") or "").lower() == kind or not nested:
+    if root is None or (root.get("type") or "").lower() == kind or (not nested and (root.get("type") or "").lower() != "package"):
         return files, manifest, data, top
     element = str(ext.get("element") or "").lower()
     group = str(ext.get("folder") or "").lower()
@@ -124,6 +144,19 @@ def resolve_package(data: bytes, ext: Dict[str, Any]) -> Tuple[Dict[str, str], s
                 if ftype == kind and fid in (element, element.replace("com_", "", 1), "%s_%s" % (group, element)) and (kind != "plugin" or not fgroup or fgroup == group):
                     order.append(((folder + "/") if folder else "") + (f.text or "").strip())
     order += sorted(n for n in nested if element and element.replace("com_", "") in n.lower().rsplit("/", 1)[-1])
+    # 3.1.4: Erweiterungen als entpackte Unterordner (Convert Forms, Helix Ultimate): Ordner mit eigenem Manifest der gesuchten Art
+    dirs = sorted({n.rsplit("/", 1)[0] for n in files if "/" in n and n.lower().endswith(".xml") and n.count("/") <= 4})
+    short = element.replace("com_", "", 1).replace("mod_", "", 1)
+    folder_order = [o.strip("/") for o in order if not o.lower().endswith(".zip")]
+    folder_order += [d for d in dirs if short and short in d.lower().rsplit("/", 1)[-1]]
+    for d in dict.fromkeys(folder_order):
+        if d in nested or not any(n.startswith(d + "/") for n in files):
+            continue
+        try:
+            nested[d] = _subfolder_zip(data, top, d)
+        except (ZipProblem, zipfile.BadZipFile, KeyError):
+            continue
+        order.append(d)
     for name in dict.fromkeys(order):
         sub = nested.get(name)
         if sub is None:

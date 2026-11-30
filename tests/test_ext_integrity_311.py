@@ -118,6 +118,29 @@ class Fehlalarme(unittest.TestCase):
         self.assertTrue(top)                                                            # ZIP mit Oberordner
         self.assertIn("mod.php", files)
 
+    def test_package_with_unpacked_subfolders_314(self):
+        """Convert Forms / Helix Ultimate: Erweiterungen liegen als entpackte Ordner in der Paket-Sammlung (nicht als ZIP)."""
+        data = zip_of({"pkg_convertforms.xml": '<extension type="package"><packagename>convertforms</packagename><files folder="packages">'
+                                               '<file type="component" id="com_convertforms">com_convertforms</file></files></extension>',
+                       "packages/com_convertforms/convertforms.xml": '<extension type="component"><files folder="site"><folder>x</folder></files>'
+                                                                     '<administration><files folder="admin"><filename>a.php</filename></files></administration></extension>',
+                       "packages/com_convertforms/site/x/y.php": "<?php", "packages/com_convertforms/admin/a.php": "<?php",
+                       "packages/plugins/system/helixultimate/helixultimate.xml": '<extension type="plugin" group="system"><files><filename plugin="helixultimate">h.php</filename></files></extension>',
+                       "packages/plugins/system/helixultimate/h.php": "<?php"})
+        files, man, sub, _ = extsums.resolve_package(data, {"type": "component", "element": "com_convertforms"})
+        self.assertIn("site/x/y.php", files)
+        self.assertTrue(extsums.target_entries(man, {"type": "component", "element": "com_convertforms"}))
+        self.assertEqual(extsums.zip_member(sub, "admin/a.php"), b"<?php")                    # Codefenster liest aus dem Unterordner-Paket
+        files, man, _, _ = extsums.resolve_package(data, {"type": "plugin", "element": "helixultimate", "folder": "system"})
+        self.assertIn("h.php", files)
+        self.assertTrue(extsums.target_entries(man, {"type": "plugin", "element": "helixultimate", "folder": "system"}))
+
+    def test_component_extensions_folder_is_install_only_314(self):
+        from claudia.checks import ext_integrity
+        normal, inst = ext_integrity.split_missing(["com_osmeta: administrator/components/com_osmeta/extensions/plg_x/x.php", "com_osmeta: components/com_osmeta/osmeta.php"])
+        self.assertEqual(len(inst), 1)
+        self.assertEqual(len(normal), 1)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

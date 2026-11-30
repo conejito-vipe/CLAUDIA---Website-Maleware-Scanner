@@ -17,7 +17,8 @@ G = "erweiterungen"
 
 
 INSTALL_ONLY = re.compile(r"(^|/)(packages/|script\.install[^/]*\.php$|[^/]*installer[^/]*\.php$|install\.[^/]*$|uninstall\.[^/]*$)"
-                          r"|\.j3(_[a-z]+)?\.php$|(^|/)j3/", re.I)      # .j3.php: Joomla-3-Fassung, die das Installationsskript unter Joomla 4+ entfernt
+                          r"|\.j3(_[a-z]+)?\.php$|(^|/)j3/"
+                          r"|(^|/)components/com_[^/]+/extensions/", re.I)   # 3.1.4: mitgelieferte Zusatz-Erweiterungen (z. B. com_osmeta/extensions/*), werden an ihren Platz installiert      # .j3.php: Joomla-3-Fassung, die das Installationsskript unter Joomla 4+ entfernt
 MAX_DIFFS = 12           # so viele geänderte Dateien bekommen eine Gegenüberstellung (Codefenster)
 DIFF_LINES = 160
 

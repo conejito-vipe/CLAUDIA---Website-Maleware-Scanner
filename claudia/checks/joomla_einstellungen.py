@@ -30,6 +30,13 @@ Q_ADMINS = ("SELECT DISTINCT u.id AS id, u.username AS username, u.block AS bloc
 Q_LOGINS = ("SELECT log_date, user_id, ip_address, message_language_key AS aktion, SUBSTRING(message, 1, 400) AS meldung FROM #__action_logs "
             "WHERE message_language_key IN ('PLG_ACTIONLOG_JOOMLA_USER_LOGGED_IN', 'PLG_ACTIONLOG_JOOMLA_USER_LOGIN_FAILED') ORDER BY id DESC LIMIT 2000")
 Q_EXT = "SELECT name, type, element, folder, enabled, protected, manifest_cache FROM #__extensions LIMIT 3000"
+# 3.1.4: Joomla 4+ kennt Kern-Sperre (locked) und Paketzugehörigkeit (package_id); ältere Fassungen nicht -> zweite Abfrage als Rückfall
+Q_EXT4 = "SELECT extension_id AS eid, name, type, element, folder, enabled, protected, locked, package_id, manifest_cache FROM #__extensions LIMIT 3000"
+# Update-Quelle je Erweiterung: eingeschaltet und wann zuletzt geprüft; bereitliegende Updates
+Q_EXT_SITES = ("SELECT x.extension_id AS eid, MAX(s.enabled) AS en, MAX(s.last_check_timestamp) AS ts FROM #__update_sites_extensions x "
+               "JOIN #__update_sites s ON s.update_site_id = x.update_site_id GROUP BY x.extension_id")
+Q_EXT_PENDING = "SELECT extension_id AS eid, version FROM #__updates WHERE extension_id > 0"
+SITE_FRESH_DAYS = 45
 DEFAULT_ADMIN_GROUPS = (6, 7, 8)
 
 
@@ -288,19 +295,36 @@ def parse_manifest_date(s: Any) -> Optional[str]:
     return "%04d-%02d-%02d" % d
 
 
-def ext_rows(rows: List[Dict[str, Optional[str]]]) -> List[Dict[str, Any]]:
+def ext_rows(rows: List[Dict[str, Optional[str]]], sites: Optional[List[Dict[str, Any]]] = None, pending: Optional[List[Dict[str, Any]]] = None,
+             now: int = 0) -> List[Dict[str, Any]]:
+    """sites/pending (3.1.4): Ist die Update-Quelle der Erweiterung eingeschaltet, in den letzten SITE_FRESH_DAYS Tagen geprüft worden und liegt kein Update bereit,
+    ist die installierte Version laut Hersteller die aktuelle ('current'). Teile eines Pakets (package_id) werden über das Paket beurteilt."""
+    site_by = {str(s.get("eid")): s for s in (sites or [])}
+    pend = {str(p.get("eid")) for p in (pending or [])}
+    present = {str(r.get("eid")) for r in rows if r.get("eid") is not None}
     out = []
     for r in rows:
         man = _json(r.get("manifest_cache")) or {}
         if not isinstance(man, dict):
             man = {}
         author = str(man.get("author") or "")
-        core = str(r.get("protected")) == "1" or bool(re.search(r"joomla!?\s*project", author, re.I))
+        core = str(r.get("protected")) == "1" or str(r.get("locked")) == "1" or bool(re.search(r"joomla!?\s*project", author, re.I))
         shown = str(man.get("name") or r.get("name") or r.get("element") or "")
         if r.get("type") == "plugin" and r.get("folder"):
             shown = "%s (%s/%s)" % (shown, r.get("folder"), r.get("element"))
+        eid = str(r.get("eid")) if r.get("eid") is not None else ""
+        pkg = str(r.get("package_id") or "0")
+        s = site_by.get(eid)
+        current = None
+        if s is not None and eid:
+            try:
+                fresh = now > 0 and str(s.get("en")) == "1" and now - int(s.get("ts") or 0) < SITE_FRESH_DAYS * 86400
+            except (TypeError, ValueError):
+                fresh = False
+            current = False if eid in pend else (True if fresh else None)
         out.append({"name": shown[:120], "type": str(r.get("type") or ""), "version": str(man.get("version") or ""),
-                    "last_update": parse_manifest_date(man.get("creationDate")), "source": "manifest", "core": core, "enabled": str(r.get("enabled")) == "1"})
+                    "last_update": parse_manifest_date(man.get("creationDate")), "source": "manifest", "core": core, "enabled": str(r.get("enabled")) == "1",
+                    "current": current, "update_ready": eid in pend, "in_package": pkg not in ("", "0") and pkg in present})
     return out
 
 
@@ -308,20 +332,33 @@ def ext_rows(rows: List[Dict[str, Optional[str]]]) -> List[Dict[str, Any]]:
     "db_ext_age", G, "Lange nicht aktualisierte Erweiterungen",
     "Gibt es Erweiterungen, deren Version schon sehr lange nicht erneuert wurde?",
     what="Liest für jede installierte Erweiterung das Datum, das ihr Hersteller in die Version eingetragen hat (creationDate im Manifest), und nennt Erweiterungen ab zwei Jahren Alter als Hinweis. "
-         "Ab vier Jahren und aktiviert heißt es 'bitte prüfen' (vermutlich nicht mehr gepflegt). Erweiterungen von Joomla selbst werden nie gemeldet.",
+         "Ab vier Jahren und aktiviert heißt es 'bitte prüfen' (vermutlich nicht mehr gepflegt). Erweiterungen von Joomla selbst und Teile eines Pakets (beurteilt wird das Paket) werden nie gemeldet. "
+         "Hat Joomla die Update-Quelle der Erweiterung in den letzten 45 Tagen geprüft und liegt kein Update bereit, ist die installierte Version die aktuelle des Herstellers: dann zählt sie als gepflegt, egal wie alt das Datum ist.",
     why="Nicht mehr gepflegte Erweiterungen bekommen keine Sicherheitskorrekturen mehr. Das Alter ist ein Hinweis, kein Beweis: Eine Erweiterung kann fertig und trotzdem sicher sein, und ein falsch gepflegtes Datum täuscht.",
     reads="Nur Name, Typ, Version, Aktiv-Status und das eingetragene Datum aus der Erweiterungstabelle. Es wird nichts verändert. Die Prüfung sagt nie, dass eine Sicherheitslücke besteht; dafür gibt es die Prüfungen gegen die Schwachstellenlisten.",
     load="leicht", needs="db", presets=["schnell"],
 )
 def db_ext_age(ctx, res):
     db = need_db(ctx, res, "Alter der Erweiterungen", [("Erweiterungen", Q_EXT)])
-    raw = fetch(db, Q_EXT)
+    try:
+        raw = fetch(db, Q_EXT4)
+    except Exception:                                                # noqa: BLE001  (Joomla 3: Spalten locked/package_id fehlen)
+        raw = None
+    if raw is None:
+        raw = fetch(db, Q_EXT)
     if raw is None:
         raise CheckSkipped("Die Erweiterungstabelle ist nicht lesbar.")
+    sites = pending = None
+    if raw and "eid" in raw[0]:
+        try:
+            sites = fetch(db, Q_EXT_SITES)
+            pending = fetch(db, Q_EXT_PENDING)
+        except Exception:                                            # noqa: BLE001  (Update-Tabellen fehlen oder anders aufgebaut: ohne diesen Teil)
+            sites = pending = None
     now = ctx.shared.get("_now_epoch")
     if now is None:
         now = int(time.time())
-    _emit(res, au.judge_ext_age(ext_rows(raw), now))
+    _emit(res, au.judge_ext_age(ext_rows(raw, sites, pending, int(now)), now))
 
 
 # ------------------------------------------------------------------ Zwei-Faktor (WordPress)

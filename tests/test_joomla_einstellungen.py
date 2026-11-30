@@ -136,3 +136,48 @@ class MailJudges(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExtAge314(unittest.TestCase):
+    """3.1.4: Alter nur melden, wenn der Hersteller nichts Neueres bestätigt; Paket-Teile und Kern nie."""
+
+    def test_current_per_update_site_is_ok_and_package_parts_skipped(self):
+        import json as _j
+        from claudia.checks import joomla_einstellungen as je, auswertung_umgebung as au
+        now = 1_800_000_000
+        man = lambda d, a="Vendor": _j.dumps({"creationDate": d, "version": "1.0", "author": a})
+        rows = [{"eid": "1", "name": "Alt aber aktuell", "type": "component", "element": "com_a", "enabled": "1", "protected": "0", "locked": "0", "package_id": "0", "manifest_cache": man("2015-01-01")},
+                {"eid": "2", "name": "Alt ohne Quelle", "type": "component", "element": "com_b", "enabled": "1", "protected": "0", "locked": "0", "package_id": "0", "manifest_cache": man("2015-01-01")},
+                {"eid": "3", "name": "Paket", "type": "package", "element": "pkg_c", "enabled": "1", "protected": "0", "locked": "0", "package_id": "0", "manifest_cache": man("2025-12-01")},
+                {"eid": "4", "name": "Teil", "type": "plugin", "element": "c", "folder": "system", "enabled": "1", "protected": "0", "locked": "0", "package_id": "3", "manifest_cache": man("2012-01-01")},
+                {"eid": "5", "name": "Kern", "type": "plugin", "element": "k", "folder": "system", "enabled": "1", "protected": "0", "locked": "1", "package_id": "0", "manifest_cache": man("2012-01-01", "x")},
+                {"eid": "6", "name": "Update bereit", "type": "component", "element": "com_u", "enabled": "1", "protected": "0", "locked": "0", "package_id": "0", "manifest_cache": man("2015-01-01")},
+                {"eid": "7", "name": "Ohne Datum aktuell", "type": "module", "element": "mod_x", "enabled": "1", "protected": "0", "locked": "0", "package_id": "0", "manifest_cache": _j.dumps({"version": "2"})}]
+        sites = [{"eid": "1", "en": "1", "ts": str(now - 86400)}, {"eid": "6", "en": "1", "ts": str(now - 86400)}, {"eid": "7", "en": "1", "ts": str(now - 3 * 86400)}]
+        pending = [{"eid": "6", "version": "2.0"}]
+        from collections import namedtuple
+        F = namedtuple("F", "sev title text items hint")
+        out = [F(*x) for x in au.judge_ext_age(je.ext_rows(rows, sites, pending, now), now)]
+        by = {f.title: f for f in out}
+        warn = [f for f in out if f.sev == "warn"][0]
+        txt = " ".join(warn.items)
+        self.assertIn("Alt ohne Quelle", txt)
+        self.assertIn("Update bereit", txt)
+        self.assertIn("Update liegt bereit", txt)
+        self.assertNotIn("Alt aber aktuell", txt)
+        self.assertNotIn("Teil", " ".join(" ".join(f.items) for f in out))
+        self.assertNotIn("Kern", " ".join(" ".join(f.items) for f in out))
+        ok = [f for f in out if f.sev == "ok"][0]
+        self.assertIn("Alt aber aktuell", " ".join(ok.items))
+        self.assertIn("Ohne Datum aktuell", " ".join(ok.items))
+        self.assertFalse(any("unbekannt" in t for t in by))
+
+    def test_stale_update_site_is_not_proof(self):
+        import json as _j
+        from claudia.checks import joomla_einstellungen as je
+        now = 1_800_000_000
+        rows = [{"eid": "1", "name": "A", "type": "component", "element": "com_a", "enabled": "1", "protected": "0", "package_id": "0", "manifest_cache": _j.dumps({"creationDate": "2015-01-01"})}]
+        e = je.ext_rows(rows, [{"eid": "1", "en": "1", "ts": str(now - 200 * 86400)}], [], now)[0]
+        self.assertIsNone(e["current"])
+        e = je.ext_rows(rows, [{"eid": "1", "en": "0", "ts": str(now)}], [], now)[0]
+        self.assertIsNone(e["current"])

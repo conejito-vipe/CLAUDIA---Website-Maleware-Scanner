@@ -468,11 +468,12 @@ def judge_ext_age(exts, now_epoch):
     old_warn: List[Tuple[str, str]] = []
     old_info: List[Tuple[str, str]] = []
     unknown: List[str] = []
+    current: List[str] = []
     for e in exts:
         if not isinstance(e, dict) or not _clean(e.get("name"), 80):
             continue
         valid += 1
-        if _to_flag(e.get("core")) is True:
+        if _to_flag(e.get("core")) is True or _to_flag(e.get("in_package")) is True:
             continue
         name = _clean(e.get("name"), 80)
         typ = _clean(e.get("type"), 20)
@@ -481,13 +482,17 @@ def judge_ext_age(exts, now_epoch):
         label = name + " (" + ", ".join(x for x in (typ, "Version " + ver if ver else "") if x) + ")" if (typ or ver) else name
         enabled = _to_flag(e.get("enabled")) is True
         ep = _date_epoch(e.get("last_update"))
+        if e.get("current") is True:                         # laut Update-Server des Herstellers die neueste Version: gepflegt, egal wie alt das Datum ist
+            if ep is None or (now - ep) / _DAY > _INFO_DAYS:
+                current.append(label)
+            continue
         if ep is None:
-            unknown.append(label)
+            unknown.append(label + (" (Update liegt bereit)" if e.get("update_ready") else ""))
             continue
         days = (now - ep) / _DAY
         if days <= _INFO_DAYS:
             continue
-        line = "%s: zuletzt aktualisiert %s, vor %d Tagen" % (label, _clean(e.get("last_update"), 10), int(days))
+        line = "%s: Datum der installierten Version %s, vor %d Tagen%s" % (label, _clean(e.get("last_update"), 10), int(days), ", Update liegt bereit" if e.get("update_ready") else "")
         if days > _WARN_DAYS and enabled:
             old_warn.append((name, line))
         else:
@@ -498,20 +503,27 @@ def judge_ext_age(exts, now_epoch):
     if old_warn:
         out.append(_f(
             "warn", "%d aktive Erweiterung(en) seit über vier Jahren nicht aktualisiert" % len(old_warn),
-            "Diese Erweiterungen sind aktiviert und wurden lange nicht aktualisiert. Vermutlich wird sie der Hersteller nicht mehr pflegen.",
+            "Diese Erweiterungen sind aktiviert, und das Datum der installierten Version ist über vier Jahre alt. Ob der Hersteller sie noch pflegt, war über die Update-Quelle nicht festzustellen "
+            "(keine Update-Quelle, abgeschaltet oder lange nicht geprüft). Das Datum ist das, was der Hersteller in die Version eingetragen hat, nicht der Tag der Installation.",
             [l for _, l in sorted(old_warn)],
             "Prüfen Sie, ob es eine neuere Version oder einen Nachfolger gibt. Erweiterungen, die Sie nicht brauchen, können Sie entfernen."))
     if old_info:
         out.append(_f(
             "info", "%d Erweiterung(en) lange nicht aktualisiert" % len(old_info),
-            "Diese Erweiterungen wurden seit über zwei Jahren nicht aktualisiert oder sind abgeschaltet. Das ist nur ein Hinweis.",
+            "Das Datum der installierten Version ist über zwei Jahre alt (oder die Erweiterung ist abgeschaltet), und die Update-Quelle bestätigt keine neuere Fassung. Das ist nur ein Hinweis. "
+            "Tipp: 'Nach Updates suchen' lässt Joomla die Update-Quellen neu prüfen; danach zählen aktuelle Versionen als gepflegt.",
             [l for _, l in sorted(old_info)],
             "Prüfen Sie bei Gelegenheit, ob es neuere Versionen gibt."))
     if unknown:
         out.append(_f(
             "info", "Bei %d Erweiterung(en) ist das Datum der letzten Aktualisierung unbekannt" % len(unknown),
-            "Für diese Erweiterungen konnte kein Datum gelesen werden. Eine Aussage zum Alter ist nicht möglich.",
+            "Für diese Erweiterungen konnte kein Datum gelesen werden, und die Update-Quelle bestätigt keine aktuelle Version. Eine Aussage zum Alter ist nicht möglich.",
             sorted(unknown)))
+    if current:
+        out.append(_f(
+            "ok", "%d Erweiterung(en) mit altem Datum sind laut Hersteller aktuell" % len(current),
+            "Joomla hat die Update-Quelle dieser Erweiterungen kürzlich geprüft, und es liegt kein Update bereit: Die installierte Version ist die neueste des Herstellers. "
+            "Das alte Datum stammt aus dem Manifest und sagt dann nichts über die Pflege.", sorted(current)))
     if not out:
         return [_f("ok", "Keine auffällig alten Erweiterungen",
                    "Alle geprüften Erweiterungen wurden in den letzten zwei Jahren aktualisiert oder gehören zum Kern.")]
