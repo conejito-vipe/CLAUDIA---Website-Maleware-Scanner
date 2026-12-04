@@ -73,7 +73,7 @@ nav_flow:`Process`, nav_cat:`Check catalog`, nav_sys:`Systems`, nav_act:`Actions
 hint_t:`The banner was not found. Put the file at <code>assets/claudia-banner.jpg</code> next to this HTML file, or choose it here (or drag it onto this area):`,
 hint_b:`Choose image`, scroll:`▾ continue`, totop:`↑ Back to top`,
 intro_h1:`CLAUDIA checks Contao, Drupal, Joomla, PrestaShop, Shopware, TYPO3 and WordPress sites for malware and vulnerabilities`,
-intro_t:`CLAUDIA is a free Windows program that checks a Joomla, WordPress (including WooCommerce) or Drupal site, as well as TYPO3, Contao, PrestaShop and Shopware installations, over an encrypted SSH connection for traces of a hack and typical vulnerabilities. It is operated in a local web interface on this computer. Checks are read-only; changes to the server are only possible through fixed “one-click solutions” with preview, confirmation and a verified backup. The check catalog below lists the checks for Joomla and WordPress.`,
+intro_t:`CLAUDIA is a Windows program that checks a Joomla, WordPress (including WooCommerce) or Drupal site, as well as TYPO3, Contao, PrestaShop and Shopware installations, over an encrypted SSH connection for traces of a hack and typical vulnerabilities. It is operated in a local web interface on this computer. Checks are read-only; changes to the server are only possible through fixed “one-click solutions” with preview, confirmation and a verified backup. The check catalog below lists the checks for Joomla and WordPress.`,
 intro_b1:`How CLAUDIA works`, intro_b2:`View check catalog`, intro_b3:`Honest limits`, intro_b4:`Download`,
 flow_eb:`Process`, flow_h:`How CLAUDIA works – in four steps`, flow_l:`From connecting to verification: you decide what happens at every step.`,
 st1:`<h3>Connect</h3><p>Encrypted only: SSH/SFTP to the server, https to websites and online sources.</p>`,
@@ -173,8 +173,8 @@ ins_req:`<h3>Requirements</h3><ul><li>A Windows PC (the Mac version has not been
 ins_un:`<h3>Uninstall</h3><p>Via Windows (Settings &gt; Apps) or in the program with the trash icon: both remove the same. Logs and cache are always deleted, settings and connections only after asking. Quarantine folders on the server can be deleted with the action <code>delete_quarantine</code>.</p>`,
 dash_eb:`Dashboard`, dash_h:`CLAUDIA in numbers`,
 dash_n:`Downloads only count the release files on GitHub, not the source code download and no clones. GitHub has no ratings, so the dashboard shows stars.`,
-foot:`Freeware, free of charge and without any warranty or guarantee of success. vibecoded for humans not systems with Claude (Anthropic) by <a href="https://github.com/conejito-vipe" target="_blank" rel="noopener noreferrer">conejito-vipe</a>. Source code openly readable.<br>Checks are read-only. Changes to the server are at your own risk and only via the buttons you activate yourself.`,
-foot2:`CLAUDIA 2.18.0 · Documentation as of 2026-11-24 · <a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner" target="_blank" rel="noopener noreferrer">GitHub repository</a>`
+foot:`Without any warranty or guarantee of success. vibecoded for humans not systems with Claude (Anthropic) by <a href="https://github.com/conejito-vipe" target="_blank" rel="noopener noreferrer">conejito-vipe</a>. Source code openly readable.<br>Checks are read-only. Changes to the server are at your own risk and only via the buttons you activate yourself.`,
+foot2:`CLAUDIA 3.1.4 · Documentation as of 2026-12-04 · <a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner" target="_blank" rel="noopener noreferrer">GitHub repository</a>`
 };
 
 /* ===== Daten (aus claudia_projekt.json, Stand 2.18.0, 2026-11-24); Englisch steht jeweils direkt daneben ===== */
@@ -506,7 +506,7 @@ function loadDash(){
 function setMeta(sel,attr,val){var m=$(sel); if(m) m.setAttribute(attr,val)}
 function renderSeo(){
   var title=T('CLAUDIA – Malware-Scanner für Joomla, WordPress & Shops','CLAUDIA – Malware Scanner for Joomla, WordPress & Shops');
-  var desc=T('Kostenloser Malware-Scanner per SSH für Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop und Shopware. Nur lesend, Änderungen mit Vorschau und Sicherung.','Free malware scanner over SSH for Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop and Shopware. Read-only checks, fixes with preview and backup.');
+  var desc=T('Malware-Scanner per SSH für Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop und Shopware. Nur lesend, Änderungen mit Vorschau und Sicherung.','Malware scanner over SSH for Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop and Shopware. Read-only checks, fixes with preview and backup.');
   document.title=title;
   setMeta('meta[name="description"]','content',desc);
   setMeta('meta[property="og:title"]','content',title);
