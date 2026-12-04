@@ -1,0 +1,24 @@
+# Beschreibung für das CONEJITO Framework (Website-Pflege, später auch Einbindung der Framework-Bausteine)
+name = "CLAUDIA"
+slug = "claudia"
+package = "claudia"
+version = "3.1.4"
+repo = "conejito-vipe/CLAUDIA---Website-Maleware-Scanner"
+accent = "#0b6e7f"
+env_prefix = "CLAUDIA"
+languages = ["de", "en"]
+
+[website]
+url = "https://conejito-claudia.pages.dev/"
+logo = "docs/assets/claudia-logo.png"
+banner = "docs/assets/claudia-banner.jpg"
+projekt = "claudia"
+release_anker = 'id="dlHint".*?</p>\s*</div>'
+
+[website.zahlen]
+jw_checks = ["(\\d+) lesende Prüfungen für Joomla und WordPress", "(\\d+) Prüfungen</a>", "nav_cta:`(\\d+) checks`"]
+joomla_checks = ["(\\d+) Prüfungen in acht Gruppen", "(\\d+) checks in eight groups"]
+wp_checks = ["(\\d+) Prüfungen, davon \\d+ für WooCommerce", "(\\d+) checks, \\d+ of them for WooCommerce"]
+joomla_actions = ["acht Gruppen \\(siehe Prüfkatalog\\) und (\\d+) Aktionen", "eight groups \\(see check catalog\\) and (\\d+) actions"]
+wp_actions = ["WooCommerce \\(siehe Prüfkatalog\\), und (\\d+) Aktionen", "WooCommerce \\(see check catalog\\), and (\\d+) actions"]
+actions = ["(\\d+) Aktionen mit Vorschau, Bestätigung und Sicherung\"", "(\\d+) Aktionen, nach Risiko sortiert", "(\\d+) actions, sorted by risk"]

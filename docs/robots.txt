@@ -1,4 +1,4 @@
-# robots.txt
 User-agent: *
 Allow: /
-Sitemap: https://DEINE-DOMAIN/sitemap.xml
+
+Sitemap: https://conejito-claudia.pages.dev/sitemap.xml

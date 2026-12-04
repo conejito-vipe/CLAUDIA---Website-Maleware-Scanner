@@ -1,0 +1,12 @@
+/* Release-Block */
+.fw-release{margin:18px 0 6px;padding:14px 18px;border:1px solid rgba(76,195,255,.25);border-radius:12px;background:rgba(16,40,71,.5)}
+.fw-release ul{margin:6px 0 10px 18px;padding:0}
+.fw-lang{display:none}
+html:not([lang|="en"]) .fw-lang-de, html[lang|="en"] .fw-lang-en{display:block}
+/* CONEJITO Framework - Projektumschalter (wie CLAUDIOS docs/assets/styles.css). Steht ganz oben über der Navigation. */
+.pswitch{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:8px 16px;background:var(--panel,#0c1d36);border-bottom:1px solid var(--line,rgba(76,195,255,.18));font-size:.85rem}
+.pswitch-label{margin-right:4px;color:var(--text-soft,#c4d5ea);font-size:.72rem;letter-spacing:.08em;text-transform:uppercase}
+.pswitch-label .fw-lang{display:none}
+html:not([lang|="en"]) .pswitch-label .fw-lang-de,html[lang|="en"] .pswitch-label .fw-lang-en{display:inline}
+.pswitch a{padding:4px 12px;border:1px solid var(--line,rgba(76,195,255,.18));border-radius:999px;color:var(--text,#d7e4f5);text-decoration:none}
+.pswitch a:hover,.pswitch a:focus-visible{border-color:var(--line-hi,rgba(76,195,255,.35));outline:2px solid var(--orange-hi,#ff7a1a);outline-offset:2px}
