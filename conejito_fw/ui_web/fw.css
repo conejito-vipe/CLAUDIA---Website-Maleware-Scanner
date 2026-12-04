@@ -1,0 +1,113 @@
+/* CONEJITO Framework - gemeinsame Gestaltung (aus CLAUDIA app.css): Farben hell/dunkel, Titelleiste des rahmenlosen Fensters mit Ziehgriffen,
+   Knöpfe, Dialograhmen, Statusleiste mit Fußzeile, Hilfe-Ansicht, Toast. Die Akzentfarbe setzt das Programm über --accent (app.toml: accent). */
+:root {
+  --bg: #e7edf0;
+  --panel: #ffffff;
+  --sunk: #f1f5f7;
+  --ink: #11212e;
+  --muted: #536576;
+  --line: #cdd8de;
+  --accent: #0b6e7f;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcf0f3;
+  --ok: #2b8a58;       --ok-soft: #dff2e7;       --ok-ink: #17623a;
+  --info: #3a6db0;     --info-soft: #e1ebf8;     --info-ink: #264f86;
+  --warn: #d28a00;     --warn-soft: #fbefd2;     --warn-ink: #7d5200;
+  --crit: #c53a2b;     --crit-soft: #fbe2de;     --crit-ink: #8f2418;
+  --skip: #8896a3;     --skip-soft: #e9eef1;     --skip-ink: #4e5d6a;
+  --code-bg: #fff3f1;  --code-head: #fbdcd7;     --code-ink: #a3231a;      --code-line: #efb9b1;
+  --radius: 14px;
+  --radius-s: 8px;
+  --head: "Twemoji Country Flags", Bahnschrift, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --body: "Twemoji Country Flags", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --mono: "Twemoji Country Flags", "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
+}
+
+:root[data-theme="dark"] { color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1920; --panel: #162630; --sunk: #1c2f3b; --ink: #e5edf2; --muted: #9bacb9; --line: #2b3f4c;
+    --accent: #4cc3d4; --accent-ink: #062a31; --accent-soft: #15383f;
+    --ok: #4fb581; --ok-soft: #173627; --ok-ink: #8fdcb2;
+    --info: #78a6e6; --info-soft: #1b2e48; --info-ink: #a9c9f2;
+    --warn: #e6a526; --warn-soft: #3b2e10; --warn-ink: #f0c363;
+    --crit: #ee6a5b; --crit-soft: #44201c; --crit-ink: #f7a39a;
+    --skip: #78899a; --skip-soft: #223440; --skip-ink: #a7b6c2;
+    --code-bg: #2b1613; --code-head: #3b1d19; --code-ink: #ff9d92; --code-line: #5a2b25;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+
+/* Titelleiste (nur im Programmfenster ohne Systemrahmen; fw.js schaltet sie ein) */
+.titlebar { position: fixed; top: 0; left: 0; right: 0; height: 40px; z-index: 30; display: flex; align-items: center; background: var(--bg); padding-left: 14px; user-select: none; }
+.titlebar[hidden] { display: none; }
+.tb-chip { color: var(--chip, #e96413); padding: 0 4px; font-size: 13px; font-weight: 800; letter-spacing: .08em; }
+.tb-ver { color: var(--muted); font-size: 12px; margin-left: 8px; font-weight: 500; }
+html:not(.has-titlebar) .tb-ver { display: none; }
+.tb-space { flex: 1; align-self: stretch; }
+.tb-btn { width: 46px; height: 40px; border: 0; background: transparent; color: var(--ink); font-size: 13px; cursor: default; }
+.tb-btn:hover { background: rgba(0,0,0,.08); }
+:root:not([data-theme="light"]) .tb-btn:hover { background: rgba(255,255,255,.1); }
+.tb-close:hover { background: #e81123 !important; color: #fff; }
+.rz { position: fixed; z-index: 40; }
+.rz[hidden] { display: none; }
+html.maxed .rz { display: none; }
+.rz-l { top: 40px; left: 0; bottom: 14px; width: 8px; cursor: ew-resize; }
+.rz-bl { left: 0; bottom: 0; width: 14px; height: 14px; cursor: nesw-resize; }
+.rz-r { top: 40px; right: 0; bottom: 14px; width: 8px; cursor: ew-resize; }
+.rz-b { left: 14px; right: 14px; bottom: 0; height: 8px; cursor: ns-resize; }
+.rz-br { right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize; }
+html.has-titlebar { overflow: hidden; }
+html.has-titlebar body { position: fixed; top: 40px; left: 8px; right: 8px; bottom: 8px; overflow-x: hidden; overflow-y: auto; }
+html.has-titlebar.maxed body { left: 0; right: 0; bottom: 0; }
+
+/* Knöpfe */
+.btn { appearance: none; border: 1.5px solid var(--line); background: var(--panel); color: var(--ink); border-radius: 999px; padding: 10px 20px; cursor: pointer; font: inherit; font-weight: 600; min-height: 42px; }
+.btn:hover { border-color: var(--muted); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.btn.primary:hover { filter: brightness(1.08); }
+.btn.ghost { background: none; }
+.btn.danger { border-color: var(--crit); color: var(--crit-ink); }
+.btn.danger-fill { background: var(--crit); border-color: var(--crit); color: #fff; }
+.btn.mini { padding: 3px 12px; min-height: 28px; font-size: 12.5px; }
+.btn[disabled] { opacity: .5; cursor: not-allowed; filter: none; }
+.btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* Dialograhmen (fwDialog): X bündig in der Ecke, Fuß ohne Trennlinie, halber Abstand unten */
+dialog.fw-dlg { width: min(760px, 96vw); max-height: 92vh; padding: 0; overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--bg); color: var(--ink); }
+dialog.fw-dlg[open] { display: flex; flex-direction: column; }
+dialog.fw-dlg::backdrop { background: rgba(10, 20, 30, .5); }
+.fw-dlg-body { display: flex; flex-direction: column; min-height: 0; padding: 0; }
+.fw-dlg-head { display: flex; align-items: flex-start; gap: 12px; padding: 0 0 0 22px; flex: none; }
+.fw-dlg-head h2 { flex: 1; margin: 0; padding-top: 16px; font: 700 20px/1.3 var(--head); }
+.fw-dlg-x { flex: none; width: 46px; height: 40px; border: 0; border-radius: 0 13px 0 6px; background: transparent; color: inherit; font-size: 13px; cursor: pointer; }
+.fw-dlg-x:hover { background: #e81123; color: #fff; }
+.fw-dlg-scroll { overflow-y: auto; min-height: 0; padding: 6px 22px 4px; flex: 1; }
+.fw-dlg-foot { flex: none; padding: 12px 22px 9px; display: flex; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
+
+/* Statusleiste mit Fußzeile (Verbindung links, "vibecoded ..." und Codezeilen rechts) */
+.fw-sbar { position: fixed; left: 0; right: 0; bottom: 0; height: var(--foot-h, 32px); z-index: 25; display: flex; align-items: center; gap: 12px; padding: 0 16px;
+  background: var(--panel); border-top: 1px solid var(--line); font-size: 12.5px; color: var(--muted); }
+html.has-titlebar .fw-sbar { left: 8px; right: 8px; bottom: 8px; }
+html.has-titlebar.maxed .fw-sbar { left: 0; right: 0; bottom: 0; }
+.fw-sbar .fw-space { flex: 1; }
+.fw-sbar .fw-ro { color: var(--ok); font-weight: 600; }
+.fw-sbar a { color: inherit; }
+
+/* Hilfe: füllt die Fläche, Seitenleiste steht, Text rollt (docs.css gestaltet den Inhalt) */
+.fw-help { display: flex; flex-direction: column; min-height: 320px; overflow: hidden; }
+.fw-help > .docs { flex: 1; min-height: 0; }
+body.fw-in-help .fw-foot-note { display: none; }
+
+/* Toast */
+#fw-toast { position: fixed; left: 50%; bottom: 52px; transform: translateX(-50%); z-index: 60; display: flex; flex-direction: column; gap: 8px; align-items: center; pointer-events: none; }
+.fw-toast { background: var(--ink); color: var(--bg); padding: 10px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.25); max-width: min(560px, 92vw); }
+
+/* Kauf-Layout (kauf.js) */
+.fw-kauf-table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; }
+.fw-kauf-table th, .fw-kauf-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.fw-kauf-mark { text-align: center !important; font-weight: 700; }
+.fw-kauf-price td { font-weight: 700; }

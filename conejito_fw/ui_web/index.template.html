@@ -1,0 +1,38 @@
+<!doctype html>
+<!-- CONEJITO Framework - Vorlage für index.html. Pflicht für fw.js: #titlebar mit #tb-min/#tb-max/#tb-close, die Ziehgriffe .rz,
+     die Statusleiste #fw-sbar mit #fw-loc/#fw-locn. {{NAME}} und {{ACCENT}} ersetzt tools/framework_sync.py nicht; das Programm trägt sie ein. -->
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{NAME}}</title>
+<link rel="stylesheet" href="/fw.css">
+<link rel="stylesheet" href="/docs.css">
+<link rel="stylesheet" href="/app.css">
+<style>:root { --accent: {{ACCENT}}; }</style>
+</head>
+<body>
+<div class="titlebar" id="titlebar" hidden>
+  <span class="tb-chip">{{NAME}}</span><span class="tb-ver" id="tb-ver"></span>
+  <span class="tb-space"></span>
+  <button class="tb-btn" id="tb-min" type="button" title="Minimieren" aria-label="Minimieren">&#x2013;</button>
+  <button class="tb-btn" id="tb-max" type="button" title="Maximieren" aria-label="Maximieren">&#x25A1;</button>
+  <button class="tb-btn tb-close" id="tb-close" type="button" title="Schließen" aria-label="Schließen">&#x2715;</button>
+</div>
+<div class="rz rz-l" data-dir="l" hidden></div><div class="rz rz-r" data-dir="r" hidden></div><div class="rz rz-b" data-dir="b" hidden></div>
+<div class="rz rz-bl" data-dir="lb" hidden></div><div class="rz rz-br" data-dir="rb" hidden></div>
+
+<main id="view"></main>
+
+<div class="fw-sbar" id="fw-sbar">
+  <span id="fw-conn">Nicht verbunden</span>
+  <span class="fw-space"></span>
+  <span class="fw-vibe">vibecoded for humans not systems with Claude (Anthropic) by <a href="https://github.com/conejito-vipe" target="_blank" rel="noopener noreferrer">conejito-vipe</a><span id="fw-loc" hidden> &middot; <b id="fw-locn"></b> Zeilen Python-Code.</span></span>
+</div>
+<dialog class="fw-dlg" id="fw-dlg"></dialog>
+<script src="/fw.js"></script>
+<script src="/docs.js"></script>
+<script src="/kauf.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

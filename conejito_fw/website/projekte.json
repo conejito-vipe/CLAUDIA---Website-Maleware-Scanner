@@ -1,0 +1,24 @@
+{
+ "projekte": [
+  {
+   "id": "chronik",
+   "name": "Chronik",
+   "url": "https://conejito-chronik.pages.dev/"
+  },
+  {
+   "id": "claudia",
+   "name": "CLAUDIA",
+   "url": "https://conejito-claudia.pages.dev/"
+  },
+  {
+   "id": "claudios",
+   "name": "CLAUDIOS",
+   "url": "https://conejito-claudios.pages.dev/"
+  },
+  {
+   "id": "admin",
+   "name": "Admin",
+   "url": "https://conejito-admin.pages.dev/"
+  }
+ ]
+}

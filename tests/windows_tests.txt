@@ -4,6 +4,7 @@ test_action_plan_wiring
 test_backup_folder_name
 test_cli
 test_cms_profile
+test_conejito_fw
 test_csp
 test_docs_check_order
 test_eol

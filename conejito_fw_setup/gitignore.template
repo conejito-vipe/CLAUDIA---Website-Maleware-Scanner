@@ -1,0 +1,14 @@
+# CONEJITO Framework: Pflichtzeilen für jedes Programm (framework_sync prüft sie)
+projekt.json
+*.privat.pem
+*_privat*.pem
+private*.pem
+*.key
+uebergabe/
+handover/
+dist/
+dist-exe/
+build/
+installer/Output/
+__pycache__/
+*.pyc

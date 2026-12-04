@@ -1,4 +1,4 @@
-# Beschreibung für das CONEJITO Framework (Website-Pflege, später auch Einbindung der Framework-Bausteine)
+# Beschreibung für das CONEJITO Framework (Bausteine, Website-Pflege, Release)
 name = "CLAUDIA"
 slug = "claudia"
 package = "claudia"
@@ -7,6 +7,12 @@ repo = "conejito-vipe/CLAUDIA---Website-Maleware-Scanner"
 accent = "#0b6e7f"
 env_prefix = "CLAUDIA"
 languages = ["de", "en"]
+resources = ["web/index.html", "web/app.js", "web/app.css"]
+personal_files = ["profile.json", "bekannte_server.json", "einstellungen.json"]
+
+[release]
+deps = ["paramiko>=3.4", "cryptography>=41", "pywebview>=5.0"]
+testpath = "fake_paramiko:.."
 
 [website]
 url = "https://conejito-claudia.pages.dev/"

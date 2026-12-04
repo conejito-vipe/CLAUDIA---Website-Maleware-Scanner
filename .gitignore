@@ -38,3 +38,12 @@ tests/ERGEBNIS.txt
 
 # CONEJITO Framework: Projekt-JSON nur lokal
 projekt.json
+
+# CONEJITO Framework: Pflichtzeilen
+*.privat.pem
+*_privat*.pem
+private*.pem
+*.key
+uebergabe/
+handover/
+dist-exe/
