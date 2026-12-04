@@ -35,3 +35,6 @@ CLAUDIA_Verwaltung/
 lizenz_privat*
 *.pem
 tests/ERGEBNIS.txt
+
+# CONEJITO Framework: Projekt-JSON nur lokal
+projekt.json
