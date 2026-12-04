@@ -74,7 +74,10 @@ class FakeCtx:
         return type("R", (), {"out": out, "err": "", "rc": 0, "timed_out": False})()
 
 
-def joomla_db(params=None, plugins=None, sites=None, core=None, log=None, ext_rows=None):
+SUPER = [{"id": "1", "b": "0", "se": "1", "ok_mail": "1"}]
+
+
+def joomla_db(params=None, plugins=None, sites=None, core=None, log=None, ext_rows=None, users=None, rules=None):
     params = {"autoupdate": "1", "updatesource": "default", "minimum_stability": "4"} if params is None else params
     plugins = plugins if plugins is not None else [
         {"folder": "webservices", "element": "joomlaupdate", "enabled": "1"}, {"folder": "webservices", "element": "content", "enabled": "1"},
@@ -89,6 +92,8 @@ def joomla_db(params=None, plugins=None, sites=None, core=None, log=None, ext_ro
         "information_schema.tables": [],
         "information_schema.columns": [],
         "FROM #__extensions WHERE element LIKE": ext_rows or [],
+        "#__assets": [{"r": rules if rules is not None else json.dumps({"core.admin": {"8": 1}})}],
+        "#__users u": SUPER if users is None else users,
     })
 
 
@@ -215,6 +220,34 @@ class JoomlaCheck(unittest.TestCase):
         res = run(FakeCtx(db=joomla_db(plugins=plugs), probes=GOOD))
         self.assertEqual(res.status, "crit")
         self.assertIn("API-Authentifizierung - Token", res.findings[0].detail)
+
+    def test_no_mail_recipient_is_warned_315(self):
+        db = joomla_db(users=[{"id": "1", "b": "0", "se": "0", "ok_mail": "1"}, {"id": "2", "b": "1", "se": "1", "ok_mail": "1"}])
+        res = run(FakeCtx(db=db, probes=GOOD))
+        f = [x for x in res.findings if "Niemand bekommt die Mail" in x.title]
+        self.assertEqual(len(f), 1, titles(res))
+        self.assertIn("aktive Konten ohne 'Systemmails erhalten': 1", f[0].items)
+        self.assertFalse(any("@" in i for i in f[0].items))                                    # keine Adressen im Ergebnis
+        q = [x for x in db.queries if "#__users u" in x][0]
+        self.assertIn("m.group_id IN (8)", q)
+
+    def test_recipient_groups_include_selected_and_custom_super_groups_315(self):
+        db = joomla_db(params={"autoupdate": "1", "updatesource": "default", "minimum_stability": "4", "email_groups": ["6", "x;1"]},
+                       rules=json.dumps({"core.admin": {"8": 1, "12": 1, "9": 0}}))
+        res = run(FakeCtx(db=db, probes=GOOD))
+        q = [x for x in db.queries if "#__users u" in x][0]
+        self.assertIn("m.group_id IN (6, 8, 12)", q)
+        self.assertIn("1 Konto/Konten bekommen die Mail", " ".join(" ".join(f.items) for f in res.findings))
+
+    def test_recipient_helpers_315(self):
+        self.assertEqual(au.admin_groups("kaputt"), [8])
+        self.assertEqual(au.selected_groups({"email_groups": "7, 3,abc"}), [3, 7])
+        r = au.judge_recipients([{"id": "1", "b": "0", "se": "1", "ok_mail": "1"}, {"id": "1", "b": "0", "se": "1", "ok_mail": "1"}, {"id": "2", "b": "0", "se": "1", "ok_mail": "0"}])
+        self.assertEqual((r["konten"], r["empfaenger"], r["ohne_adresse"]), (2, 1, 1))
+
+    def test_php_mail_hint_315(self):
+        res = run(FakeCtx(db=joomla_db(), probes=GOOD, cfg={"vars": {"offline": "0", "mailonline": "1", "mailfrom": "a@b.de", "mailer": "mail"}}))
+        self.assertIn("PHP mail()", " ".join(" ".join(f.items) for f in res.findings))
 
     def test_health_verdict(self):
         self.assertEqual(au.health_verdict({"code": "403", "ctype": "application/json"})[0], "ok")

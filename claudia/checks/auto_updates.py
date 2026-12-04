@@ -33,6 +33,10 @@ Q_JOOMLAUPDATE = ("Einstellungen von Joomla-Update", "SELECT LEFT(params, 4000) 
 Q_API = ("API-Plugins", "SELECT folder, element, enabled, access FROM #__extensions WHERE type = 'plugin' AND (folder = 'webservices' OR folder = 'api-authentication' OR (folder = 'user' AND element = 'token')) ORDER BY folder, element")
 Q_SITES = ("Update-Quellen", "SELECT name, location, enabled, last_check_timestamp AS ts FROM #__update_sites WHERE location LIKE '%update.joomla.org%' OR name LIKE 'Joomla%' LIMIT 10")
 Q_CORE = ("Bereitliegendes Kern-Update", "SELECT version FROM #__updates WHERE element = 'joomla' AND type = 'file' LIMIT 20")
+Q_ROOT_RULES = ("Rechte (Super-Benutzer-Gruppen)", "SELECT LEFT(rules, 6000) AS r FROM #__assets WHERE name = 'root.1' LIMIT 1")
+# Empfänger der Update-Mails (3.1.5): nur Zahlen, keine Adressen; Gruppen-IDs werden vorher als ganze Zahlen geprüft
+Q_RECIPIENTS = ("Empfänger der Update-Mails", "SELECT u.id AS id, u.block AS b, u.sendEmail AS se, CASE WHEN u.email LIKE '%%_@_%%._%%' THEN 1 ELSE 0 END AS ok_mail "
+                "FROM #__users u JOIN #__user_usergroup_map m ON m.user_id = u.id WHERE m.group_id IN (%s) LIMIT 2000")
 Q_LOG = ("Zuletzt protokollierte Updates", "SELECT log_date AS d, LEFT(message, 220) AS m FROM #__action_logs WHERE extension = 'com_joomlaupdate' ORDER BY id DESC LIMIT 5")
 
 
@@ -92,6 +96,34 @@ def api_state(plugs: List[Dict[str, Any]]) -> Dict[str, Any]:
     items = ["%s: %s%s" % (k, "an" if v else "aus", "" if acc.get(k, "1") in ("1", "") else " (Zugriffsebene %s statt 1 = Öffentlich)" % clean_line(acc[k])[:6]) for k, v in sorted(on.items())]
     return {"items": items, "web_on": web, "update_plugin": updplug, "auth_on": auth, "any": bool(plugs), "need_off": need_off, "not_public": not_public,
             "token_auth": on.get("api-authentication/token")}
+
+
+def admin_groups(rules_json: str) -> List[int]:
+    """Gruppen mit core.admin (Super-Benutzer) aus den Rechten von root.1; ohne lesbare Rechte: Gruppe 8 (Standard)."""
+    try:
+        d = json.loads(rules_json or "{}")
+        ids = [int(g) for g, v in (d.get("core.admin") or {}).items() if str(v) in ("1", "True", "true") and str(g).isdigit()]
+    except (ValueError, TypeError, AttributeError):
+        ids = []
+    return sorted(set(ids)) or [8]
+
+
+def selected_groups(prm: Dict[str, Any]) -> List[int]:
+    """Gruppen aus 'email_groups' der Komponente Joomla-Update (Liste oder Text mit Kommas)."""
+    raw = prm.get("email_groups")
+    vals = raw if isinstance(raw, list) else str(raw or "").split(",")
+    return sorted({int(str(x).strip()) for x in vals if str(x).strip().isdigit()})
+
+
+def judge_recipients(rows: List[Dict[str, Any]]) -> Dict[str, int]:
+    """Zählt Konten: aktiv, mit Systemmails, mit gültiger Adresse. Ein Konto zählt einmal, auch wenn es in mehreren Gruppen ist."""
+    seen: Dict[str, Dict[str, Any]] = {}
+    for r in rows:
+        seen.setdefault(str(r.get("id")), r)
+    active = [r for r in seen.values() if str(r.get("b")) == "0"]
+    sendable = [r for r in active if str(r.get("se")) == "1" and str(r.get("ok_mail")) == "1"]
+    return {"konten": len(seen), "aktiv": len(active), "empfaenger": len(sendable),
+            "ohne_systemmails": sum(1 for r in active if str(r.get("se")) != "1"), "ohne_adresse": sum(1 for r in active if str(r.get("ok_mail")) != "1")}
 
 
 def health_verdict(p: Dict[str, str]) -> Tuple[str, str]:
@@ -171,7 +203,7 @@ def fw_log_hits(ctx, db, patterns: List[str]) -> List[str]:
 @check(
     "auto_updates", G, "Laufen die automatischen Updates wirklich?",
     "Ist die Update-Automatik eingeschaltet, erreichbar und durch nichts gebremst (Joomla: API, Update-Quelle, Firewall; WordPress: Cron)?",
-    what="Joomla ab 5.4: liest die Einstellung 'Automatische Updates' und die Update-Quelle, prüft die API-Plugins, die der Update-Dienst von joomla.org braucht (eingeschaltet und Zugriffsebene 'Öffentlich'), ruft die Prüfadresse des Update-Dienstes (/api/index.php/v1/joomlaupdate/healthcheck) einmal auf (401/403 = vorhanden, 404 = fehlt), ob die Update-Quelle eingeschaltet ist, "
+    what="Joomla ab 5.4: liest die Einstellung 'Automatische Updates' und die Update-Quelle, prüft die API-Plugins, die der Update-Dienst von joomla.org braucht (eingeschaltet und Zugriffsebene 'Öffentlich'), ruft die Prüfadresse des Update-Dienstes (/api/index.php/v1/joomlaupdate/healthcheck) einmal auf (401/403 = vorhanden, 404 = fehlt), zählt, wie viele Konten die Mail nach einem automatischen Update bekommen (Super-Benutzer und gewählte Gruppen, aktiv, 'Systemmails erhalten', gültige Adresse; nur Zahlen, keine Adressen), ob die Update-Quelle eingeschaltet ist, "
          "ob ein Kern-Update bereitliegt, das nicht installiert wurde, und ruft den Ordner /api der eigenen Seite einmal mit und einmal ohne Browser-Kennung auf (nur Statuscode und Art der Antwort). "
          "Erkennt eine Firewall-Erweiterung (z. B. HTProtect, Admin Tools) und zeigt deren Einstellungen und Protokoll-Einträge zu /api. WordPress: prüft den WP-Cron (läuft er? ist wp-cron.php erreichbar?) und "
          "Versionsverwaltung im Ordner, die Updates unterbindet.",
@@ -350,6 +382,31 @@ def _joomla(ctx, res):
                     ["mailonline = %s" % vars_.get("mailonline", "?"), "mailfrom = %s" % (vars_.get("mailfrom") or "leer")], "Globale Konfiguration -> Server -> Mail: Mailversand 'Ja', Absender-Adresse eintragen.")
         else:
             checked.append("Mailversand ist eingerichtet")
+            if str(vars_.get("mailer", "")).strip().lower() in ("mail", "sendmail"):
+                notes.append("Mails gehen über PHP mail()/sendmail: auf Shared Hosting kommen sie oft nicht oder im Spam an; SMTP ist zuverlässiger "
+                             "(Globale Konfiguration -> Server -> 'Testmail senden' zeigt, ob der Versand klappt)")
+
+    # ---- Empfänger der Update-Mails (Erfolg oder Fehler eines automatischen Updates)
+    if have_db and enabled is not False:
+        try:
+            rr = fetch(db, Q_ROOT_RULES[1]) or []
+            groups = sorted(set(admin_groups(str(rr[0].get("r") or "") if rr else "")) | set(selected_groups(prm)))
+            rec = judge_recipients(fetch(db, Q_RECIPIENTS[1] % ", ".join(str(int(g)) for g in groups)) or [])
+        except Exception as e:                                       # noqa: BLE001
+            rec = None
+            notes.append("Empfänger der Update-Mails (%s)" % type(e).__name__)
+        if rec is not None:
+            items = ["Gruppen: %s" % ", ".join(str(g) for g in groups), "aktive Konten: %d" % rec["aktiv"], "davon mit 'Systemmails erhalten' und gültiger Adresse: %d" % rec["empfaenger"]]
+            if rec["ohne_systemmails"]:
+                items.append("aktive Konten ohne 'Systemmails erhalten': %d" % rec["ohne_systemmails"])
+            if rec["empfaenger"] == 0:
+                problems.append("empfaenger")
+                res.add("warn", "Niemand bekommt die Mail nach einem automatischen Update",
+                        "Joomla schickt das Ergebnis eines automatischen Updates nur an Super-Benutzer und an die in Joomla-Update gewählten Gruppen, und nur an Konten, die aktiv sind, "
+                        "'Systemmails erhalten: Ja' haben und eine gültige Adresse besitzen. Auf diese Seite trifft das auf kein Konto zu: Updates laufen, aber ohne Nachricht.",
+                        items, "Backend -> Benutzer -> Verwalten -> dein Super-Benutzer -> 'Systemmails erhalten' auf Ja, speichern; danach unter System -> Konfiguration -> Server 'Testmail senden'.")
+            else:
+                checked.append("%d Konto/Konten bekommen die Mail nach einem automatischen Update" % rec["empfaenger"])
 
     # ---- Aufrufe von außen
     probes: Dict[str, Dict[str, str]] = {}
