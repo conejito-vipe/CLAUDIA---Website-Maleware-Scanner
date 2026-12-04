@@ -1,0 +1,33 @@
+# CLAUDIA
+
+> Malware-Scanner per SSH für Joomla, WordPress, Drupal, TYPO3, Contao, PrestaShop und Shopware. Nur lesend, Änderungen mit Vorschau und Sicherung.
+
+CLAUDIA – Malware-Scanner für Joomla, WordPress & Shops
+
+Aktuelle Version: 3.1.4
+
+## Zahlen
+
+- Aktionen für Joomla: 29
+- Aktionen für WordPress: 28
+- Aktionen mit Vorschau, Bestätigung und Sicherung: 38
+- Prüfungen für Joomla: 77
+- Prüfungen für Joomla und WordPress: 101
+- Prüfungen für WordPress: 75
+
+## Seite
+
+- [So arbeitet CLAUDIA – in vier Schritten](https://conejito-claudia.pages.dev/#ablauf)
+- [Alle Prüfungen im Überblick](https://conejito-claudia.pages.dev/#pruefungen)
+- [Systeme](https://conejito-claudia.pages.dev/#systeme)
+- [38 Aktionen, nach Risiko sortiert](https://conejito-claudia.pages.dev/#aktionen)
+- [Was CLAUDIA zusagt](https://conejito-claudia.pages.dev/#sicherheit)
+- [Was im Hintergrund läuft](https://conejito-claudia.pages.dev/#technik)
+- [Ehrliche Grenzen](https://conejito-claudia.pages.dev/#grenzen)
+- [So lädst du CLAUDIA herunter und installierst es](https://conejito-claudia.pages.dev/#download)
+
+## Links
+
+- [Website](https://conejito-claudia.pages.dev/)
+- [Quellcode](https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner)
+- [Neueste Version herunterladen](https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner/releases/latest)

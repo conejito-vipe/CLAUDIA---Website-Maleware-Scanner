@@ -28,3 +28,11 @@ wp_checks = ["(\\d+) Prüfungen, davon \\d+ für WooCommerce", "(\\d+) checks, \
 joomla_actions = ["acht Gruppen \\(siehe Prüfkatalog\\) und (\\d+) Aktionen", "eight groups \\(see check catalog\\) and (\\d+) actions"]
 wp_actions = ["WooCommerce \\(siehe Prüfkatalog\\), und (\\d+) Aktionen", "WooCommerce \\(see check catalog\\), and (\\d+) actions"]
 actions = ["(\\d+) Aktionen mit Vorschau, Bestätigung und Sicherung\"", "(\\d+) Aktionen, nach Risiko sortiert", "(\\d+) actions, sorted by risk"]
+
+[website.zahlen_text]
+jw_checks = "Prüfungen für Joomla und WordPress"
+joomla_checks = "Prüfungen für Joomla"
+wp_checks = "Prüfungen für WordPress"
+joomla_actions = "Aktionen für Joomla"
+wp_actions = "Aktionen für WordPress"
+actions = "Aktionen mit Vorschau, Bestätigung und Sicherung"

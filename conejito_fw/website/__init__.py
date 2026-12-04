@@ -9,6 +9,8 @@ Parameter (app.toml, Abschnitt [website]); fehlende fragt Claude ab (tools/websi
   spiegel      weitere Dateien, die dieselbe Seite als Quelle enthalten (z. B. tools/index.src.html); bekommen Umschalter, CSS-Link und
                Stand-Zeile genauso, optional
   erlaubt      Muster für Stellen, die trotz Inhaltsprüfung erlaubt sind (z. B. Datenlizenzen wie "CC BY 4.0", "Lizenz: ODbL"), optional
+  zahlen_text  lesbare Namen der Zahlen für llms.txt, z. B. {jw_checks = "Prüfungen für Joomla und WordPress"}, optional
+  betriebssysteme, kategorie  für JSON-LD, wenn die Seite keins hat (Standard "Windows, macOS, Linux", "UtilitiesApplication")
   css          "datei" (Standard: docs/assets/fw-projekte.css) oder "inline" (Stil im <head>, für Seiten, die als eine Datei laufen müssen)
   release_anker  Muster, hinter dem der Release-Block beim ersten Lauf eingefügt wird (Standard: Ende des Abschnitts id="download")
 dazu aus dem Hauptteil von app.toml: name, version, repo.
@@ -19,7 +21,11 @@ update() ändert nur markierte Stellen und ist beliebig oft wiederholbar:
   <!-- FW:RELEASE --> ... <!-- /FW:RELEASE -->     aktuelle Version, Datum, Download-Link, wichtigste Änderungen (aus aenderungen.<sprache>.txt)
   JSON-LD (script id="ld"): softwareVersion, dateModified, downloadUrl
   Zahlen: Regeln (Muster mit einer Gruppe) ersetzen Zahlen in index.html und assets/scripts.js, z. B. "(\\d+) Prüfungen"
-  robots.txt und sitemap.xml werden neu geschrieben (lastmod = heute).
+  robots.txt (alle Suchmaschinen und KI-Crawler ausdrücklich erlaubt), sitemap.xml (lastmod = heute) und llms.txt (Zusammenfassung für
+  Sprachmodelle nach llmstxt.org) werden neu geschrieben.
+SEO/LLM: Der META-Block ergänzt fehlende og:title/og:description/og:type/og:site_name/og:locale, twitter:card und meta robots (große
+Vorschauen). Fehlt JSON-LD ganz, kommt ein Block FW:LD dazu (SoftwareApplication bzw. WebSite, ohne Preise/"offers"). seo_hints() meldet
+Schwächen (Titel, Beschreibung, Sprache, h1, alt-Texte, JSON-LD); release_prepare zeigt sie an.
 Fehlen die Marken, werden sie beim ersten Lauf an festen Stellen eingefügt (nach <body>, vor </head>, vor dem Ende des Download-Abschnitts)."""
 from __future__ import annotations
 
@@ -138,14 +144,127 @@ def release_html(cfg: Dict[str, Any], changes_by_lang: Dict[str, List[Dict[str, 
         html.escape(cfg["version"]), "".join(_release_one(cfg, ch, lg) for lg, ch in changes_by_lang.items()))
 
 
-def _meta(web: Dict[str, Any]) -> str:
+AI_CRAWLERS = ("GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot", "Claude-SearchBot", "Claude-User", "PerplexityBot", "Perplexity-User",
+               "Google-Extended", "Applebot-Extended", "Bingbot", "DuckAssistBot", "CCBot", "meta-externalagent", "MistralAI-User")
+
+
+def _outside(text: str, name: str) -> str:
+    return re.sub(r"<!-- FW:%s -->.*?<!-- /FW:%s -->" % (name, name), "", text, flags=re.S)
+
+
+def _tag(text: str, attr: str, key: str) -> Optional[str]:
+    """Inhalt von <meta attr="key" content="..."> (Reihenfolge der Attribute egal) oder None."""
+    for m in re.finditer(r"<meta\b[^>]*>", text, re.I):
+        t = m.group(0)
+        if re.search(r'\b%s\s*=\s*"%s"' % (attr, re.escape(key)), t, re.I):
+            c = re.search(r'\bcontent\s*=\s*"([^"]*)"', t, re.I)
+            return html.unescape(c.group(1)) if c else ""
+    return None
+
+
+def page_info(text: str) -> Dict[str, str]:
+    """Titel, Beschreibung und Sprache der Seite (für META, JSON-LD und llms.txt)."""
+    t = re.search(r"<title[^>]*>(.*?)</title>", text, re.S | re.I)
+    lang = re.search(r'<html[^>]*\blang="([^"]+)"', text, re.I)
+    return {"title": html.unescape(re.sub(r"\s+", " ", t.group(1)).strip()) if t else "",
+            "description": re.sub(r"\s+", " ", _tag(text, "name", "description") or "").strip(),
+            "lang": lang.group(1) if lang else ""}
+
+
+def _meta(web: Dict[str, Any], text: str = "", cfg: Optional[Dict[str, Any]] = None) -> str:
     base = web["url"]
     pic = web.get("banner") or web.get("logo") or ""
     img = base + pic.split("docs/", 1)[-1] if pic else ""
     out = ['<link rel="canonical" href="%s">' % html.escape(base), '<meta property="og:url" content="%s">' % html.escape(base)]
     if img:
         out += ['<meta property="og:image" content="%s">' % html.escape(img), '<meta name="twitter:image" content="%s">' % html.escape(img)]
+    rest = _outside(text, "META")                      # nur ergänzen, was die Seite selbst nicht schon hat
+    info = page_info(rest)
+    name = (cfg or {}).get("name") or ""
+    add = [("property", "og:type", "website"), ("property", "og:site_name", name), ("property", "og:title", info["title"]),
+           ("property", "og:description", info["description"]), ("property", "og:locale", "de_DE" if info["lang"].startswith("de") else "en_US"),
+           ("property", "og:locale:alternate", "en_US" if info["lang"].startswith("de") else "de_DE"),
+           ("name", "twitter:card", "summary_large_image" if img else "summary"),
+           ("name", "robots", "index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1")]
+    for attr, key, val in add:
+        if val and _tag(rest, attr, key) is None:
+            out.append('<meta %s="%s" content="%s">' % (attr, key, html.escape(val)))
     return "\n".join(out)
+
+
+def _ld(cfg: Dict[str, Any], web: Dict[str, Any], info: Dict[str, str]) -> str:
+    """JSON-LD für Seiten, die noch keins haben: Programm (SoftwareApplication) oder reine Seite (WebSite). Keine Preise ("offers")."""
+    langs = list(cfg.get("languages") or ["de", "en"])
+    if cfg.get("package"):
+        d: Dict[str, Any] = {"@context": "https://schema.org", "@type": "SoftwareApplication", "name": cfg["name"],
+                             "applicationCategory": web.get("kategorie") or "UtilitiesApplication",
+                             "operatingSystem": web.get("betriebssysteme") or "Windows, macOS, Linux",
+                             "softwareVersion": cfg["version"], "downloadUrl": "https://github.com/%s/releases/latest" % cfg["repo"]}
+    else:
+        d = {"@context": "https://schema.org", "@type": "WebSite", "name": cfg["name"]}
+    d.update({"url": web["url"], "inLanguage": langs, "description": info["description"],
+              "author": {"@type": "Person", "name": cfg.get("author") or "conejito-vipe", "url": cfg.get("author_url") or "https://github.com/conejito-vipe"},
+              "sameAs": ["https://github.com/%s" % cfg["repo"]]})
+    body = json.dumps(d, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/")      # kein vorzeitiges </script> aus Texten
+    return '<script type="application/ld+json" id="ld">\n%s\n</script>' % body
+
+
+def seo_hints(text: str) -> List[str]:
+    """Schwächen der Seite für Suchmaschinen und Sprachmodelle (Hinweise, kein Abbruch). Mit 'WICHTIG' beginnen die, die die Tests verlangen."""
+    info, out = page_info(text), []
+    if not info["title"]:
+        out.append("WICHTIG: <title> fehlt")
+    elif len(info["title"]) > 65:
+        out.append("Titel länger als 65 Zeichen (%d), wird in Suchergebnissen gekürzt" % len(info["title"]))
+    if not info["description"]:
+        out.append("WICHTIG: meta description fehlt")
+    elif not 50 <= len(info["description"]) <= 170:
+        out.append("meta description sollte 50 bis 170 Zeichen haben (%d)" % len(info["description"]))
+    if not info["lang"]:
+        out.append("WICHTIG: <html lang> fehlt")
+    h1 = len(re.findall(r"<h1\b", text, re.I))
+    if h1 != 1:
+        out.append("WICHTIG: genau eine <h1> erwartet (%d)" % h1)
+    noalt = [i for i in re.findall(r"<img\b[^>]*>", text, re.I) if not re.search(r"\balt\s*=", i)]
+    if noalt:
+        out.append("%d Bild(er) ohne alt-Text" % len(noalt))
+    if "application/ld+json" not in text:
+        out.append("kein JSON-LD")
+    if not re.search(r'<meta[^>]*name="viewport"', text, re.I):
+        out.append("meta viewport fehlt (Mobilansicht)")
+    return out
+
+
+def llms_txt(cfg: Dict[str, Any], web: Dict[str, Any], text: str, projekt: Optional[Dict[str, Any]] = None) -> str:
+    """llms.txt nach llmstxt.org: Name, Kurzbeschreibung, Merkmale, Zahlen und Links (Abschnitte der Seite, Download, Quellcode).
+    Nur öffentliche Angaben (öffentlicher Teil von projekt.json und die Seite selbst)."""
+    pub = (projekt or {}).get("oeffentlich") or {}
+    info = page_info(text)
+    desc = ((pub.get("beschreibung") or {}).get("de") or info["description"] or info["title"]).strip()
+    lines = ["# %s" % cfg["name"], "", "> %s" % desc.replace("\n", " "), ""]
+    if info["title"] and info["title"] != cfg["name"]:
+        lines += [info["title"], ""]
+    if cfg.get("package"):
+        lines += ["Aktuelle Version: %s" % cfg["version"], ""]
+    merk = (pub.get("merkmale") or {}).get("de") or []
+    if merk:
+        lines += ["## Merkmale", ""] + ["- %s" % m for m in merk] + [""]
+    zahlen = pub.get("zahlen") or {}
+    if zahlen:
+        names = web.get("zahlen_text") or {}                 # lesbare Namen, z. B. jw_checks = "Prüfungen für Joomla und WordPress"
+        lines += ["## Zahlen", ""] + ["- %s: %s" % (names.get(k, k), v) for k, v in sorted(zahlen.items(), key=lambda kv: str(names.get(kv[0], kv[0])))] + [""]
+    secs = []
+    for m in re.finditer(r'<(?:section|h2)\b[^>]*\bid="([A-Za-z][\w-]*)"[^>]*>(.*?)</(?:section|h2)>', text, re.S | re.I):
+        h = re.search(r"<h2\b[^>]*>(.*?)</h2>", m.group(0), re.S | re.I) if m.group(0).lower().startswith("<section") else m
+        label = re.sub(r"<[^>]+>|\s+", " ", html.unescape(h.group(2) if h is m else h.group(1))).strip() if h else ""
+        if label and m.group(1) not in {s[0] for s in secs}:
+            secs.append((m.group(1), label[:80]))
+    if secs:
+        lines += ["## Seite", ""] + ["- [%s](%s#%s)" % (lb, web["url"], i) for i, lb in secs[:20]] + [""]
+    lines += ["## Links", "", "- [Website](%s)" % web["url"], "- [Quellcode](https://github.com/%s)" % cfg["repo"]]
+    if cfg.get("package"):
+        lines.append("- [Neueste Version herunterladen](https://github.com/%s/releases/latest)" % cfg["repo"])
+    return "\n".join(lines) + "\n"
 
 
 def _read(path: str) -> Tuple[str, str]:
@@ -201,7 +320,9 @@ def update(app_dir: str, cfg: Dict[str, Any], changes: Optional[Dict[str, List[D
     # alte Platzhalter-Hinweise (DEINE-DOMAIN) entfernen, eigene og:image/twitter:image durch absolute ersetzen
     text = re.sub(r"<!--\s*Nach der Veröffentlichung ergänzen.*?-->\s*", "", text, flags=re.S)
     text = re.sub(r'\s*<meta (property="og:image"|name="twitter:image") content="[^"]*">', "", text) if "<!-- FW:META -->" not in text else text
-    text = _block(text, "META", _meta(web), r"</head>", after=False)
+    text = _block(text, "META", _meta(web, text, cfg), r"</head>", after=False)
+    if "application/ld+json" not in _outside(text, "LD"):
+        text = _block(text, "LD", _ld(cfg, web, page_info(text)), r"</head>", after=False)
     text = _switch(text, web)
     if changes is not None:
         text = _block(text, "RELEASE", release_html(cfg, changes), web.get("release_anker") or r'(<section[^>]*id="download".*?)(?=</section>)', after=True)
@@ -226,7 +347,7 @@ def update(app_dir: str, cfg: Dict[str, Any], changes: Optional[Dict[str, List[D
         m_old, m_nl = _read(mp)
         if forbidden_hits(m_old, allowed):
             raise ValueError("Die Spiegeldatei %s enthält Angaben, die auf der Website nicht stehen dürfen." % rel)
-        m_new = stand_rx.sub(stand_sub, _switch(_block(m_old, "META", _meta(web), r"</head>", after=False), web))
+        m_new = stand_rx.sub(stand_sub, _switch(_block(m_old, "META", _meta(web, m_old, cfg), r"</head>", after=False), web))
         if m_new != m_old:
             _write(mp, m_new, m_nl)
             changed.append(str(rel).replace(os.sep, "/"))
@@ -256,7 +377,13 @@ def update(app_dir: str, cfg: Dict[str, Any], changes: Optional[Dict[str, List[D
             fh.write(SWITCH_CSS)
         changed.append("docs/assets/" + CSS_NAME)
     pages = [web["url"]] + [web["url"] + str(p).lstrip("/") for p in web.get("seiten") or []]
-    files = {"robots.txt": "User-agent: *\nAllow: /\n\nSitemap: %ssitemap.xml\n" % web["url"],
+    llms = llms_txt(cfg, web, text, projekt)
+    bad = forbidden_hits(llms, allowed)
+    if bad:
+        raise ValueError("llms.txt enthält Angaben, die dort nicht stehen dürfen:\n  " + "\n  ".join(bad))
+    robots = "User-agent: *\nAllow: /\n\n# Suchmaschinen und KI-Assistenten ausdrücklich erlaubt (Zusammenfassung: llms.txt)\n%s\nSitemap: %ssitemap.xml\n" % (
+        "".join("User-agent: %s\nAllow: /\n\n" % b for b in AI_CRAWLERS), web["url"])
+    files = {"robots.txt": robots, "llms.txt": llms,
              "sitemap.xml": '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n%s</urlset>\n'
                             % "".join("  <url><loc>%s</loc><lastmod>%s</lastmod></url>\n" % (html.escape(u), today) for u in pages)}
     for n, content in files.items():

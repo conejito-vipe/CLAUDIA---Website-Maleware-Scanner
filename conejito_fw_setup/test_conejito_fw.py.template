@@ -91,8 +91,11 @@ class ConejitoFramework(unittest.TestCase):
                 block = text.split("<!-- FW:PROJEKTE -->", 1)[1].split("<!-- /FW:PROJEKTE -->", 1)[0]
                 self.assertNotIn(">%s</a>" % own, block, rel)                                   # eigenes Projekt nicht im Umschalter
                 self.assertNotRegex(text, r'<nav class="(projbar|fw-projekte)"', rel)          # kein zweiter, alter Umschalter
-        for f in ("robots.txt", "sitemap.xml"):
+        for f in ("robots.txt", "sitemap.xml", "llms.txt"):
             self.assertIn(web["url"], open(os.path.join(ROOT, "docs", f), encoding="utf-8").read(), f)
+        index = open(os.path.join(ROOT, "docs", "index.html"), encoding="utf-8").read()
+        self.assertEqual([h for h in website.seo_hints(index) if h.startswith("WICHTIG")], [])          # Titel, Beschreibung, Sprache, eine h1
+        self.assertEqual(website.forbidden_hits(open(os.path.join(ROOT, "docs", "llms.txt"), encoding="utf-8").read(), allowed), [])
 
     def test_release_texts(self):
         if "release" not in _parts():
