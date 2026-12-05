@@ -2,7 +2,10 @@ name: Release
 # CONEJITO Framework - Release-Vorlage (aus CLAUDIA). framework_sync kopiert sie nach .github/workflows/release.yml und setzt APP und PKG
 # aus app.toml ein. Ablauf siehe release/ABLAUF.md: Claude legt den Entwurf an (workflow_dispatch mit draft=true), der Nutzer veröffentlicht.
 # Erwartet im Programm: tools/build_release.py <dist> (Paket <APP>_v<Version>.zip, RELEASE_NOTES.md), tools/build_exe.py <dist-exe>,
-# installer/app.iss (bindet conejito_fw_setup/template.iss ein), tests/ mit unittest.
+# installer/app.iss (bindet conejito_fw_setup/template.iss ein), tests/ mit unittest oder pytest ([release] tests).
+# [release] mac = false entfernt den Mac-Job (nur Windows-Programme).
+# [release] build_cmd = "<befehl>" ersetzt die Bau-Befehle durch <befehl> package|exe|installer (dist, dist-exe, installer/Output).
+# [release] mac_steps = ["<befehl>", ...] ersetzt den Mac-Bau-Schritt (danach dist-exe/<APP>.app).
 on:
   workflow_dispatch:
     inputs:
@@ -22,7 +25,7 @@ permissions:
 env:
   APP: "__APP__"
   PKG: "__PKG__"
-  DEPS: "__DEPS__"
+  DEPS: '__DEPS__'
 
 jobs:
   tests:
@@ -36,7 +39,7 @@ jobs:
       - name: Tests (Linux, alle)
         working-directory: tests
         env: { PYTHONPATH: "__TESTPATH__", PYTHONDONTWRITEBYTECODE: "1" }
-        run: python -W ignore -m unittest discover -s . -p "test_*.py"
+        run: __TESTRUN__
 
   package:
     needs: tests
@@ -53,7 +56,7 @@ jobs:
       - name: Paket bauen (CHANGELOG, RELEASE_NOTES, Prüfsummen, ZIP)
         run: |
           mkdir -p dist
-          python tools/build_release.py dist
+          __PKG_CMD__
           test -f "dist/${APP}_v${{ steps.v.outputs.version }}.zip"
           python conejito_fw_release/release_tools.py check RELEASE_NOTES.md CHANGELOG.md
           python -c "import sys; from conejito_fw.core import projekt; p=projekt.check_repo('.'); print(*p, sep='\\n'); sys.exit(1 if p else 0)"
@@ -75,7 +78,7 @@ jobs:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip "pyinstaller>=6.10" ${{ env.DEPS }}
       - name: Programmdatei bauen (PyInstaller)
-        run: python tools/build_exe.py dist-exe
+        __EXE_CMD__
       - name: Selbsttest der gebauten Programmdatei
         run: |
           Set-Item -Path "env:${env:APP}_SELFTEST_OUT" -Value "$PWD\selftest.txt"
@@ -84,9 +87,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Code $($p.ExitCode))" }
       - name: Installer bauen (Inno Setup, einzelne Datei)
         run: |
-          choco install innosetup -y --no-progress
-          $v = python -c "from ${{ env.PKG }} import __version__; print(__version__)"
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\app.iss
+          __INSTALLER__
           if (-not (Test-Path "installer\Output\${env:APP}-Setup-$v.exe")) { throw "Installer fehlt" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
@@ -105,8 +106,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install --upgrade pip "pyinstaller>=6.10" ${{ env.DEPS }}
-      - name: Mac-Programm bauen (PyInstaller)
-        run: python tools/build_exe.py dist-exe
+      __MAC_BUILD__
       - name: Selbsttest der gebauten Programmdatei
         run: |
           env "${APP}_SELFTEST_OUT=$PWD/selftest.txt" "dist-exe/_work/dist/${APP}.app/Contents/MacOS/${APP}" --selftest || { cat selftest.txt; exit 1; }

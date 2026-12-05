@@ -34,3 +34,9 @@ Der Nutzer klickt im Entwurf auf "Publish release".
 - Verwaltungstool, Übergabe-Dateien, projekt.json und private Schlüssel kommen nie auf GitHub (nur in die Übergabe-ZIP).
 - Actions an Commit-SHAs gebunden, minimale Rechte (nur der release-Job darf schreiben), Downloads mit erzwungener Prüfsumme.
 - Der Selbsttest der gebauten Programmdatei ist Pflicht; Code != 0 bricht den Release ab.
+
+## Eigene Bau-Befehle (optional, app.toml [release])
+- `build_cmd = "python tools/ci.py"`: die Vorlage ruft `<befehl> package dist`, `<befehl> exe dist-exe` und `<befehl> installer` auf.
+  Ergebnis: `dist/<APP>_v<Version>.zip` + `RELEASE_NOTES.md`, `dist-exe/<APP>_v*_Windows.zip` + `dist-exe/_work/dist/<APP>/<APP>.exe`, `installer/Output/<APP>-Setup-<Version>.exe`.
+- `mac_steps = ["...", "..."]`: ersetzt den Mac-Bau-Schritt; danach muss `dist-exe/_work/dist/<APP>.app` existieren und `dist-exe/<APP>_v*_Mac.zip` entstehen.
+- Ohne die Schlüssel: die Standardbefehle (`tools/build_release.py`, `tools/build_exe.py`, `installer/app.iss`).
