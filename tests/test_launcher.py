@@ -238,9 +238,9 @@ class ConsoleFlow(Env):
         threading.Thread(target=work, daemon=True).start()
         t = threading.Thread(target=lambda: ui.mainloop(la), daemon=True)
         t.start()
-        t.join(60)
+        t.join(300)          # der Ablauf darf bis 120 (Selbsttest) + 45 (Server) + 60 (Fenster) s dauern; der Mac-Runner ist langsam
         try:
-            self.assertFalse(t.is_alive(), "Das Startfenster muss nach der Übergabe enden")
+            self.assertFalse(t.is_alive(), "Das Startfenster muss nach der Übergabe enden. Letzte Zeilen:\n" + "\n".join(ui.lines[-15:]))
             self.assertTrue(la.handed_over)
             self.assertTrue(la.alive())
         finally:
