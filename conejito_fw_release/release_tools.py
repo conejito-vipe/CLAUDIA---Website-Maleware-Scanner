@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Release-Werkzeuge (aus CLAUDIA tools/release_body.py und build_release.py, für alle Programme).
 
-  python release/release_tools.py sums <Ordner>                         SHA256SUMS.txt schreiben (Format sha256sum)
+  python release/release_tools.py sums <Ordner>                         SHA256SUMS.txt und je Datei <name>.sha256 schreiben (Format sha256sum)
   python release/release_tools.py body <Ordner> <Name> <Version> NOTES  Release-Text: Notes + Dateiliste + "SHA-256:"-Zeile des Hauptpakets
   python release/release_tools.py check <Datei> [<Datei> ...]           Release-Texte auf verbotene Inhalte prüfen (Exit 1 bei Fund)
   python release/release_tools.py changelog <docs-Ordner> <Name> de|en  CHANGELOG.md aus aenderungen.<sprache>.txt erzeugen (stdout)
@@ -35,11 +35,16 @@ def sha256_file(path: str) -> str:
 
 
 def write_sums(folder: str) -> str:
-    names = sorted(n for n in os.listdir(folder) if n != SUMS and os.path.isfile(os.path.join(folder, n)))
+    """SHA256SUMS.txt für alle Release-Dateien und zu jeder Datei <name>.sha256 (Format sha256sum: Prüfsumme, zwei Leerzeichen, Name)."""
+    names = sorted(n for n in os.listdir(folder)
+                   if n != SUMS and not n.endswith(".sha256") and os.path.isfile(os.path.join(folder, n)))
     path = os.path.join(folder, SUMS)
     with open(path, "w", encoding="utf-8", newline="\n") as fh:
         for n in names:
-            fh.write("%s  %s\n" % (sha256_file(os.path.join(folder, n)), n))
+            line = "%s  %s\n" % (sha256_file(os.path.join(folder, n)), n)
+            fh.write(line)
+            with open(os.path.join(folder, n + ".sha256"), "w", encoding="utf-8", newline="\n") as one:
+                one.write(line)
     return path
 
 
@@ -61,6 +66,8 @@ def body(folder: str, name: str, version: str, notes: str) -> str:
         fn = pat.format(n=name, v=version)
         if fn in files:
             lines.append("- `%s`: %s" % (fn, desc.format(n=name)))
+    if any(f.endswith(".sha256") for f in files):
+        lines.append("- `<file>.sha256`: SHA-256 of the file with the same name")
     main = "%s_v%s.zip" % (name, version)
     if main in files:
         lines += ["", "SHA-256: %s" % sha256_file(os.path.join(folder, main))]
