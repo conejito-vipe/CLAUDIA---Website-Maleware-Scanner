@@ -26,6 +26,12 @@
 #ifndef AppSrcDir
   #define AppSrcDir "..\dist-exe\_work\dist\" + AppShortName
 #endif
+#ifndef AppArtDir
+  #define AppArtDir "."
+#endif
+#ifndef WizardSmallFile
+  #define WizardSmallFile "wizard_small.bmp"
+#endif
 
 [Setup]
 AppId={{{#AppGuid}}
@@ -51,8 +57,8 @@ OutputDir=Output
 OutputBaseFilename={#AppShortName}-Setup-{#AppVersion}
 LicenseFile=..\LICENSE
 SetupIconFile={#AppIcon}
-WizardImageFile=wizard.bmp
-WizardSmallImageFile=wizard_small.bmp
+WizardImageFile={#AppArtDir}\wizard.bmp
+WizardSmallImageFile={#AppArtDir}\{#WizardSmallFile}
 UninstallDisplayName={#AppFullName}
 UninstallDisplayIcon={app}\{#AppExe}
 CloseApplications=yes
@@ -68,7 +74,7 @@ Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "..\LICENSE"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
-Source: "hinweis_smartscreen.bmp"; DestDir: "{tmp}"; Flags: dontcopy
+Source: "{#AppArtDir}\hinweis_smartscreen.bmp"; DestDir: "{tmp}"; Flags: dontcopy
 Source: "{#AppSrcDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]

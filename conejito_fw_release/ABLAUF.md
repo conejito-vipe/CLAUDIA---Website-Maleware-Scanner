@@ -38,6 +38,7 @@ Der Nutzer klickt im Entwurf auf "Publish release".
 ## Für alle Programme gleich (feste Bausteine der Vorlage)
 - **Mac ist Pflicht:** Mac-Job, Version in Info.plist, ad hoc Signatur, Selbsttest, ZIP `dist-exe/<APP>_v<Version>_Mac.zip` (die Vorlage legt das ZIP selbst an, immer aus der signierten App).
 - **Installation gleich:** Windows-Installer aus der gemeinsamen Vorlage `conejito_fw_setup/template.iss` (nur für den Benutzer, Update-/Reparatur-/Downgrade-Abfrage, alte Dateien beim Update entfernen, laufendes Programm schließen, Neustart nach stillem Update, saubere Deinstallation). Programmspezifisches (langer Name, Lizenz, Zusatzdateien) steht nur in der kleinen `installer/app.iss`. Der Lauf installiert still, prüft das installierte Programm (Selbsttest) und deinstalliert wieder.
+- **Bilder im Installer:** `AppArtDir` (Ordner, z. B. `art`) und `WizardSmallFile` (Name des kleinen Bildes) in der `installer/app.iss` einstellen; das SmartScreen-Bild `hinweis_smartscreen.bmp` liegt im selben Ordner.
 - **Prüfsummen:** `SHA256SUMS.txt` und zu jeder Release-Datei `<name>.sha256` (Format `<Prüfsumme>  <Name>`).
 
 ## Programmspezifisch (optional, app.toml [release])
