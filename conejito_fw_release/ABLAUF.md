@@ -34,3 +34,16 @@ Der Nutzer klickt im Entwurf auf "Publish release".
 - Verwaltungstool, Übergabe-Dateien, projekt.json und private Schlüssel kommen nie auf GitHub (nur in die Übergabe-ZIP).
 - Actions an Commit-SHAs gebunden, minimale Rechte (nur der release-Job darf schreiben), Downloads mit erzwungener Prüfsumme.
 - Der Selbsttest der gebauten Programmdatei ist Pflicht; Code != 0 bricht den Release ab.
+
+## Für alle Programme gleich (feste Bausteine der Vorlage)
+- **Mac ist Pflicht:** Mac-Job, Version in Info.plist, ad hoc Signatur, Selbsttest, ZIP `dist-exe/<APP>_v<Version>_Mac.zip` (die Vorlage legt das ZIP selbst an, immer aus der signierten App).
+- **Installation gleich:** Windows-Installer aus der gemeinsamen Vorlage `conejito_fw_setup/template.iss` (nur für den Benutzer, Update-/Reparatur-/Downgrade-Abfrage, saubere Deinstallation). Der Lauf installiert still, prüft das installierte Programm (Selbsttest) und deinstalliert wieder.
+- **Prüfsummen:** `SHA256SUMS.txt` und zu jeder Release-Datei `<name>.sha256` (Format `<Prüfsumme>  <Name>`).
+
+## Programmspezifisch (optional, app.toml [release])
+- `build_cmd = "python tools/ci.py"`: die Vorlage ruft `<befehl> package dist`, `<befehl> exe dist-exe` und `<befehl> installer` auf.
+  Ergebnis: `dist/<APP>_v<Version>.zip` + `RELEASE_NOTES.md`, `dist-exe/_work/dist/<APP>/<APP>.exe` (+ `dist-exe/<APP>_v*_Windows.zip`), `installer/Output/<APP>-Setup-<Version>.exe`.
+- `mac_steps = ["...", "..."]`: ersetzt den Mac-Bau-Schritt; danach muss `dist-exe/_work/dist/<APP>.app` existieren.
+- `pre_build = ["..."]`: Vorbereitung vor dem Bau (Windows und Mac), z. B. Symbole erzeugen.
+- `windows_checks` / `mac_checks = ["..."]`: weitere Prüfungen nach dem Selbsttest (z. B. Prüfwerkzeuge einrichten).
+- Ohne die Schlüssel: die Standardbefehle (`tools/build_release.py`, `tools/build_exe.py`, `installer/app.iss`).
