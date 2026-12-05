@@ -5,6 +5,11 @@
 ; Seiten: Lizenz (DE/EN), SmartScreen-Hinweis mit Bild, Ziel, Bereit (ohne Bildlaufleisten), Fertig. Texte bündig zur Überschrift.
 ; Deinstallation wie im Programm: lokale Daten immer, persönliche (%APPDATA%\<Name>) nur nach Rückfrage, still nie.
 ; Bilder: wizard.bmp, wizard_small.bmp (32 Bit mit Alpha), hinweis_smartscreen.bmp erzeugt tools/make_installer_art.py aus dem Logo.
+; Update: alte Programmdateien (_internal) werden zuerst entfernt, ein laufendes Programm wird geschlossen, nach stiller Aktualisierung
+; (Update im Programm) startet das Programm wieder. Das ist der beste Stand aus CLAUDIA und CLAUDIOS, er gilt für alle Programme.
+; Optional im Programm-app.iss VOR dem Include: AppFullName (langer Name, Standard = AppShortName), LicenseDe (deutsche Lizenzdatei, Standard
+; ..\LIZENZ.txt), AppSrcDir (Ordner der gebauten Dateien, Standard ..\dist-exe\_work\dist\<Name>). Weitere Dateien oder Löschregeln: eigene
+; Abschnitte ([Files], [UninstallDelete], ...) NACH dem Include in der app.iss (Inno erlaubt jeden Abschnitt mehrfach).
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
@@ -12,17 +17,26 @@
 #ifndef AuthorName
   #define AuthorName "conejito-vipe"
 #endif
+#ifndef AppFullName
+  #define AppFullName AppShortName
+#endif
+#ifndef LicenseDe
+  #define LicenseDe "..\LIZENZ.txt"
+#endif
+#ifndef AppSrcDir
+  #define AppSrcDir "..\dist-exe\_work\dist\" + AppShortName
+#endif
 
 [Setup]
 AppId={{{#AppGuid}}
-AppName={#AppShortName}
+AppName={#AppFullName}
 AppVersion={#AppVersion}
 AppPublisher=GitHub - {#AuthorName}
 AppPublisherURL=https://github.com/{#AuthorName}
 AppCopyright=Copyright (c) 2026 {#AuthorName}
 VersionInfoVersion={#AppVersion}.0
 VersionInfoCompany={#AuthorName}
-VersionInfoDescription={#AppShortName} Setup
+VersionInfoDescription={#AppFullName} Setup
 VersionInfoProductName={#AppShortName}
 DefaultDirName={localappdata}\Programs\{#AppShortName}
 DefaultGroupName={#AppShortName}
@@ -39,12 +53,15 @@ LicenseFile=..\LICENSE
 SetupIconFile={#AppIcon}
 WizardImageFile=wizard.bmp
 WizardSmallImageFile=wizard_small.bmp
-UninstallDisplayName={#AppShortName}
+UninstallDisplayName={#AppFullName}
 UninstallDisplayIcon={app}\{#AppExe}
-CloseApplications=no
+CloseApplications=yes
+RestartApplications=no
+UsePreviousAppDir=yes
+ArchitecturesInstallIn64BitMode=x64compatible
 
 [Languages]
-Name: "german"; MessagesFile: "compiler:Languages\German.isl"; LicenseFile: "..\LIZENZ.txt"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"; LicenseFile: "{#LicenseDe}"
 Name: "english"; MessagesFile: "compiler:Default.isl"; LicenseFile: "..\LICENSE"
 
 [Tasks]
@@ -52,7 +69,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; Flags: unchecked
 
 [Files]
 Source: "hinweis_smartscreen.bmp"; DestDir: "{tmp}"; Flags: dontcopy
-Source: "..\dist-exe\_work\dist\{#AppShortName}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
+Source: "{#AppSrcDir}\*"; DestDir: "{app}"; Flags: recursesubdirs createallsubdirs ignoreversion
 
 [Icons]
 Name: "{autoprograms}\{#AppShortName}"; Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"
@@ -60,6 +77,11 @@ Name: "{autodesktop}\{#AppShortName}"; Filename: "{app}\{#AppExe}"; WorkingDir: 
 
 [Run]
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppShortName}}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Check: WizardSilent; Flags: nowait
+
+[InstallDelete]
+; Programmdateien der alten Version entfernen (Reste verhindern); Einstellungen und Berichte liegen außerhalb und bleiben erhalten.
+Type: filesandordirs; Name: "{app}\_internal"
 
 [UninstallDelete]
 ; Dasselbe wie die Deinstallation im Programm: Protokolle, Zwischenspeicher und Sperrdatei (nur dieser PC, neu erzeugbar) immer;
