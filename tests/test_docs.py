@@ -115,7 +115,7 @@ class Viewer(unittest.TestCase):
         self.assertEqual(geo["pageScroll"], 0)                                                    # nur der Text rollt, nicht die Seite
         self.assertGreater(geo["navTop"], geo["viewTop"])
         self.assertLessEqual(geo["viewBottom"], geo["barTop"])
-        self.assertIn("Schließen", pg.inner_text("#view .help-view .docs-x"))
+        self.assertIn("Schließen", pg.get_attribute("#view .help-view .docs-x", "aria-label"))          # 3.1.4: ✕ oben rechts am Fensterrand
         pg.keyboard.press("Escape")
         self.assertFalse(pg.evaluate("!!document.querySelector('#view .help-view')"))           # Esc schließt die Hilfe
         pg.click("#help")

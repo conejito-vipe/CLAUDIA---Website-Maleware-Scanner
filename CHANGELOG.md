@@ -34,6 +34,11 @@ Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 - **Why:** Feedback from 29 November.
 - **How:** app.js, app.css, docs.js, docs.css, window.py (save_support_package), server.py.
 
+### Splash screen, background test, update window, support package, help
+- **What:** (1) The program file (exe) shows a splash screen right at start (Windows), at least 2 seconds, until the program window is up. (2) While a test runs and you switch to another page, the "Test" step blinks slowly so you can always return; when it finishes, "Result" blinks without switching you away. (3) On the test page radar and text no longer jump (fixed sizes, long messages are shortened). (4) The update window shows installed and new version as cards, "What's new" and compact buttons in one row; the release page link sits small below. (5) If an extension update fails because of bot protection there are no more retries, but two clicks: download the package in the browser, install the package from the PC (with checksum). (6) Support package: instant feedback, preview right below the button, visible errors, reliable on the first click. (7) Help: close cross at the top right edge of the window, the topic list scrolls along. (8) Footer: "vibecoded for humans not systems by conejito-vipe with Claude (Anthropic) · N lines of Python code".
+- **Why:** The exe build had no splash screen, there was no way back to a running test, JCE only serves the program a bot-protection page, and the support package showed nothing after the click.
+- **How:** startsplash.py, exe_main.py, app.js/app.css (renderFrame, updateRun, renderUpdate, supportBox), docs.js/docs.css, actions.py (_run_update_extensions, code 43).
+
 ## 3.1.3 (2026-11-28) - Radar rotates, check view without scrolling, status bar, dashboard with profile names, "fine" is green
 
 ### Radar

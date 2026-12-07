@@ -136,11 +136,11 @@ class Ui(unittest.TestCase):
         pg.wait_for_function("()=>document.querySelectorAll('#dash-msg .notice.ok').length===1 && document.querySelector('#dash-msg').innerText.includes('bericht.html')")
         self.assertEqual(len(glob.glob(os.path.join(self.base, "b", "verlauf_*", "bericht.html"))), 1)
         pg.click("text=Support-Paket erstellen")
-        pg.wait_for_selector("#dash-msg textarea")
-        self.assertIn("CLAUDIA Support-Paket", pg.input_value("#dash-msg textarea"))
+        pg.wait_for_selector("#support-msg textarea")
+        self.assertIn("CLAUDIA Support-Paket", pg.input_value("#support-msg textarea"))
         self.assertEqual(len(glob.glob(os.path.join(self.base, "b", "support_*.txt"))), 0)            # 3.1.4: erst Vorschau, gespeichert wird nach Bestätigung
-        pg.click("#dash-msg >> text=Speichern unter")                                                    # ohne Programmfenster: Notfall-Weg in den Berichte-Ordner
-        pg.wait_for_selector("#dash-msg .notice.ok >> text=Gespeichert:")
+        pg.click("#support-msg >> text=Speichern unter")                                                    # ohne Programmfenster: Notfall-Weg in den Berichte-Ordner
+        pg.wait_for_selector("#support-msg .notice.ok >> text=Gespeichert:")
         self.assertEqual(len(glob.glob(os.path.join(self.base, "b", "support_*.txt"))), 1)
 
     def test_other_site_disconnects_after_notice_314(self):
