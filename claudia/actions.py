@@ -3643,6 +3643,7 @@ def _run_update_extensions(runner, site_dir: str, php: str, params: Dict[str, An
     done: List[str] = []
     manual: List[Dict[str, str]] = []
     blocked: List[str] = []
+    blocked_info: List[Dict[str, str]] = []            # Pakete, die der Server nicht laden darf (Bot-Schutz): Name, Version, Adresse, Prüfsumme für den Weg über den Browser
     urls: Dict[str, str] = {}
     sums: Dict[str, Dict[str, str]] = {}
     pending = list(todo)
@@ -3668,8 +3669,12 @@ def _run_update_extensions(runner, site_dir: str, php: str, params: Dict[str, An
             r = _joomla_install_checked(runner, site_dir, php, best, log, require_sum=False)
             if r.rc == 43 and u["name"] not in blocked:
                 blocked.append(u["name"])
+                blocked_info.append({"name": u["name"], "version": u["new_version"], "url": url, "sha256": best.get("sha256", "")})
             good = r.rc == 0 and not r.timed_out and "[ERROR]" not in r.out
             log("Installieren: %s%s" % (u["name"], tag), good, r.out.strip()[-800:])
+            if not good and r.rc == 43:
+                emit("info", "%s: Der Download-Server liefert dem Server kein Paket (Bot-Schutz). Das ändert sich bei einer Wiederholung nicht; der Weg über den Browser folgt am Ende." % u["name"])
+                continue                                                  # keine Wiederholung: derselbe Schutz antwortet jedes Mal gleich
             if not good:
                 if classify_install_failure(r.out) == "cli":
                     manual.append({"name": u["name"], "url": url, "version": u["new_version"]})
@@ -3693,10 +3698,11 @@ def _run_update_extensions(runner, site_dir: str, php: str, params: Dict[str, An
     log("Update-Liste neu abgleichen", r.rc == 0, r.out.strip()[-400:])
     r = runner.sh(site_dir, cli + "cache:clean </dev/null 2>&1", 330)
     log("Cache leeren", r.rc == 0, r.out.strip()[-300:])
-    result["ok"] = bool(done) and not failed
+    result["ok"] = bool(done) and not failed and not blocked
     result["updated"] = done
     result["manual"] = manual
     result["failed"] = failed
+    result["blocked"] = blocked_info
     parts = []
     if done:
         parts.append("%d Erweiterung(en) aktualisiert: %s. Prüfe deine Webseite im Browser." % (len(done), ", ".join(done)))
@@ -3706,7 +3712,7 @@ def _run_update_extensions(runner, site_dir: str, php: str, params: Dict[str, An
                "von der Adresse und installiere es unter System -> Installieren -> Erweiterungen." % ", ".join("%s (%s)" % (m["name"], m["url"]) for m in manual))
         parts.append(man)
     result["message"] = " ".join(parts) if result["ok"] else ""
-    if failed or (manual and not done):
+    if failed or blocked or (manual and not done):
         result["error"] = (("Auch nach %d weiteren Versuchen nicht installiert: %s. " % (EXT_RETRIES, ", ".join(failed))) if failed else "") + man + \
             " Bereits installierte Updates bleiben bestehen. Die Sicherung liegt in %s." % (result.get("backup_dir") or "-")
         if blocked:

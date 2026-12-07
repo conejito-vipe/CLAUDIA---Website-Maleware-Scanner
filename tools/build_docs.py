@@ -26,7 +26,7 @@ PAGE = """<!doctype html>
 .wrap{max-width:1180px;margin:0 auto;padding:18px 16px 40px}.bar{display:flex;align-items:center;gap:12px;margin-bottom:12px}
 .bar b{font:600 22px Bahnschrift,"Segoe UI",sans-serif;flex:1}.lang{border:1px solid var(--line);background:var(--card);border-radius:8px;padding:4px 6px;cursor:pointer;display:flex}
 .lang.on{outline:2px solid var(--accent)}.lang svg{width:30px;height:20px;display:block}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden;min-height:70vh;display:flex;flex-direction:column}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:clip;min-height:70vh;display:flex;flex-direction:column}
 .docs{flex:1;height:auto}
 .foot{margin-top:14px;font-size:12.5px;color:var(--muted)}
 %(docscss)s

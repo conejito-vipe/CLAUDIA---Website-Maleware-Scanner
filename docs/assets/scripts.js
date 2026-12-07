@@ -173,7 +173,7 @@ ins_req:`<h3>Requirements</h3><ul><li>A Windows PC (the Mac version has not been
 ins_un:`<h3>Uninstall</h3><p>Via Windows (Settings &gt; Apps) or in the program with the trash icon: both remove the same. Logs and cache are always deleted, settings and connections only after asking. Quarantine folders on the server can be deleted with the action <code>delete_quarantine</code>.</p>`,
 dash_eb:`Dashboard`, dash_h:`CLAUDIA in numbers`,
 dash_n:`Downloads only count the release files on GitHub, not the source code download and no clones. GitHub has no ratings, so the dashboard shows stars.`,
-foot:`Without any warranty or guarantee of success. vibecoded for humans not systems with Claude (Anthropic) by <a href="https://github.com/conejito-vipe" target="_blank" rel="noopener noreferrer">conejito-vipe</a>. Source code openly readable.<br>Checks are read-only. Changes to the server are at your own risk and only via the buttons you activate yourself.`,
+foot:`Without any warranty or guarantee of success. vibecoded for humans not systems by <a href="https://github.com/conejito-vipe" target="_blank" rel="noopener noreferrer">conejito-vipe</a> with Claude (Anthropic). Source code openly readable.<br>Checks are read-only. Changes to the server are at your own risk and only via the buttons you activate yourself.`,
 foot2:`CLAUDIA 3.1.4 · Documentation as of 2026-12-05 · <a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner" target="_blank" rel="noopener noreferrer">GitHub repository</a>`
 };
 

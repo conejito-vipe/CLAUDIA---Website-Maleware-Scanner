@@ -426,10 +426,13 @@ function renderFrame() {
   const nav = $("#steps"); nav.replaceChildren();
   const away = cur < 0;                                              // Dashboard oder Hilfe: jeder erreichbare Schritt ist anklickbar
   STEPS.forEach(([id, label], i) => {
-    const done = away ? reach[id] : (i < cur && reach[id]);
+    // Eine laufende Prüfung ist von jeder Seite aus erreichbar und blinkt langsam, solange man woanders ist (ebenso ein neues Ergebnis)
+    const live = i !== cur && ((S.running && id === "run") || (S.resultNew && id === "result" && reach.result));
+    const done = live || (away ? reach[id] : (i < cur && reach[id]));
     const b = h("button", {
-      class: "step" + (i === cur ? " on" : "") + (done ? " done" : ""), type: "button",
+      class: "step" + (i === cur ? " on" : "") + (done ? " done" : "") + (live ? " live" : ""), type: "button",
       "aria-current": i === cur ? "step" : false, disabled: !(done || i === cur),
+      title: live ? (id === "run" ? tr("Die Prüfung läuft. Hier geht es zurück zur Prüfung.") : tr("Die Prüfung ist fertig. Hier geht es zum Ergebnis.")) : null,
       onclick: () => { if (done) go(id); },
     }, h("span", { class: "n" }, svgIcon(STEP_ICON[id])), label);
     nav.append(b);
@@ -455,6 +458,7 @@ function go(step) {
 
 function render() {
   const keepY = scroller().scrollTop;
+  if (S.step === "result") S.resultNew = false;
   renderFrame();
   const v = $("#view"); v.replaceChildren();
   if (S.integ && !S.integ.ok && S.step !== "help") v.append(integrityBanner());
@@ -1026,7 +1030,8 @@ function poll() {
     S.results.push(...st.results); S.next = st.next;
     if (st.running) { if (S.step === "run") updateRun(); return poll(); }
     S.summary = st.summary; S.cancelled = st.cancelled; S.runError = st.error;
-    S.step = "result"; render(); scroller().scrollTo(0, 0);
+    if (S.step === "run") { S.step = "result"; render(); scroller().scrollTo(0, 0); }
+    else { S.resultNew = true; renderFrame(); toast(tr("Die Prüfung ist fertig. Das Ergebnis steht links unter \"Ergebnis\".")); }     // auf Dashboard, Hilfe oder anderer Seite: nicht wegreißen
   }, 650);
 }
 
@@ -1075,7 +1080,9 @@ function updateRun() {
   const lg = $("#run-legend"); if (lg) lg.replaceWith(legend());
   const cur = S.current && S.current.id ? checkById(S.current.id) : null;
   $("#now-t").textContent = cur ? cur.title : (S.running ? "Wird vorbereitet ..." : "Fertig");
+  $("#now-t").title = cur ? cur.title : "";                                  // lange Überschrift: feste zwei Zeilen, voller Text als Hinweis
   $("#now-m").textContent = cur ? (S.current.msg || cur.summary) : "";
+  $("#now-m").title = cur ? (S.current.msg || cur.summary || "") : "";
   $("#m-n").replaceChildren(h("b", { text: S.results.length + " / " + S.plan.length }), "Tests fertig");
   $("#m-t").replaceChildren(h("b", { text: fmtTime(S.elapsed) }), "Laufzeit");
   const crit = S.results.filter(r => r.status === "crit").length, warn = S.results.filter(r => r.status === "warn").length;
@@ -1584,6 +1591,14 @@ function actionBlock(a) {
       st.last.manual.map(m => h("div", { class: "small", style: "margin-top:6px" }, h("b", { text: m.name + " " + m.version }), "  ", h("code", { text: m.url }), " ",
         h("button", { class: "btn mini", type: "button", onclick: () => copyText(m.url) }, "Adresse kopieren"))))));
   }
+  if (st.last && (st.last.blocked || []).length) {            // Download-Server gibt dem Server nichts (Bot-Schutz): Weg über den Browser in zwei Klicks
+    box.append(h("div", { class: "notice warn", style: "margin:10px 0" }, h("div", {}, h("strong", { text: "Der Hersteller liefert das Paket nicht an den Server aus (Bot-Schutz)" }),
+      h("div", { class: "small", text: "Das ist keine Störung bei dir: Die Seite des Herstellers lässt nur Browser herunterladen. So geht es: 1. Paket im Browser laden. 2. Unten die Aktion „Erweiterung vom PC installieren“ öffnen und die ZIP-Datei wählen. CLAUDIA prüft sie auf diesem PC und vergleicht die Prüfsumme (SHA-256), falls der Hersteller eine nennt. Erst danach wird installiert (mit Sicherung)." }),
+      st.last.blocked.map(m => h("div", { class: "small", style: "margin-top:8px" }, h("b", { text: m.name + " " + m.version }), "  ",
+        h("a", { class: "btn mini", href: m.url, target: "_blank", rel: "noopener noreferrer", text: "1. Paket im Browser laden" }), " ",
+        h("button", { class: "btn mini", type: "button", onclick: () => { const el = document.getElementById("act-install_upload"); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.querySelector("input[type=file]")?.focus(); } } }, "2. Paket vom PC installieren"),
+        m.sha256 ? h("div", { class: "small muted", style: "margin-top:4px" }, "Prüfsumme (SHA-256) laut Hersteller: ", h("code", { text: m.sha256 })) : null)))));
+  }
   if (a.can_skip_backup && st.last && !st.last.ok && st.last.backupFailed && !st.noBackup) {
     box.append(h("div", { class: "notice warn", style: "margin:10px 0" }, h("div", {}, h("strong", { text: "Die Sicherung ist nicht gelungen, deshalb wurde nichts gelöscht." }),
       h("div", { class: "small", text: "Wenn du die Sicherung nicht brauchst (die Profile sind ohnehin schädlich), kannst du sie auch OHNE Sicherung löschen. Dann gibt es keine Kopie." }),
@@ -1862,7 +1877,7 @@ async function closeStatus() {
   const T = S.status; if (!T || !T.done) return;
   const st = actState(T.id);
   st.running = false; st.preview = null; st.ok = false; st.ok2 = false;
-  st.last = { ok: !!T.ok, text: T.ok ? ((T.result || {}).message || "") : ((T.result || {}).error || T.error || ""), backupFailed: !!(T.result || {}).backup_failed, manual: (T.result || {}).manual || [], failed: (T.result || {}).failed || [] };
+  st.last = { ok: !!T.ok, text: T.ok ? ((T.result || {}).message || "") : ((T.result || {}).error || T.error || ""), backupFailed: !!(T.result || {}).backup_failed, manual: (T.result || {}).manual || [], failed: (T.result || {}).failed || [], blocked: (T.result || {}).blocked || [] };
   if (T.ok) { st.noBackup = false; st.selB = null; st.selL = null; st.sel = null; st.pick = null; }
   const back = document.getElementById("status-modal"); if (back) back.remove();
   S.status = null;
@@ -2040,13 +2055,18 @@ function renderUpdate(st) {
   });
   const skip = h("button", { class: "btn ghost", type: "button", onclick: async () => { try { await api("/api/app-update-skip", { version: i.version }); } catch (e) { /* egal */ } $("#updbtn").classList.remove("has-upd"); dlg.close(); } }, "Update überspringen");
   updFrame("Neue Version verfügbar", [
-    h("p", { "data-nt": "1", text: tr("Version %s ist verfügbar. Installiert ist Version %s.").replace("%s", i.version).replace("%s", st.current) + (i.published ? " (" + i.published + ")" : "") }),
+    h("div", { class: "upd-versions", "data-nt": "1" },
+      h("div", { class: "upd-ver" }, h("span", { class: "upd-lbl", text: tr("Installiert") }), h("b", { text: st.current || "?" })),
+      h("span", { class: "upd-arrow", "aria-hidden": "true", text: "\u2192" }),
+      h("div", { class: "upd-ver new" }, h("span", { class: "upd-lbl", text: tr("Neu") }), h("b", { text: i.version }), i.published ? h("span", { class: "upd-date", text: i.published }) : null)),
+    i.notes ? h("div", { class: "upd-h", text: tr("Das ist neu") }) : null,
     i.notes ? h("div", { class: "upd-notes", "data-nt": "1", text: i.notes }) : null,
-    h("p", { class: "hint", text: "Beim Installieren wird das Paket geladen und mit der veröffentlichten Prüfsumme verglichen, der bisherige Programmordner wird gesichert und bei einem Fehler automatisch wiederhergestellt. Danach startet CLAUDIA neu. Deine Verbindungen, Einstellungen und Berichte bleiben unverändert." }),
+    h("p", { class: "hint upd-hint", text: "Das Paket wird geladen und mit der veröffentlichten Prüfsumme verglichen. Der bisherige Programmordner wird gesichert und bei einem Fehler automatisch wiederhergestellt. Danach startet CLAUDIA neu. Verbindungen, Einstellungen und Berichte bleiben unverändert." }),
     st.installable ? null : h("p", { class: "hint", text: st.frozen ? "Diese Fassung besteht aus einer einzelnen Programmdatei und aktualisiert sich nicht selbst. Bitte die neue Version von der Release-Seite laden." : "Für diese Version gibt es kein Paket mit veröffentlichter Prüfsumme. Bitte von der Release-Seite laden." }),
-    S.running ? h("p", { class: "hint", text: "Bitte warten, bis die Prüfung beendet ist." }) : null,
-    i.page ? h("p", {}, h("a", { href: i.page, text: "Release-Seite im Browser öffnen" })) : null],
-    h("div", { class: "dlg-actions" }, close, skip, go));
+    S.running ? h("p", { class: "hint", text: "Bitte warten, bis die Prüfung beendet ist." }) : null],
+    h("div", { class: "upd-foot" },
+      h("div", { class: "dlg-actions" }, close, skip,
+        h("div", { class: "upd-go" }, go, i.page ? h("a", { class: "upd-link", href: i.page, text: "Release-Seite öffnen" }) : null))));
 }
 function renderInstall(st) {
   const dlg = $("#upddlg"), ins = st.install || {};
@@ -2233,33 +2253,57 @@ async function dashExport(fmt, site) {
   try { const r = await api("/api/dashboard-export", { fmt, site }); box.replaceChildren(h("div", { class: "notice ok" }, h("div", {}, "Gespeichert: " + r.file))); }
   catch (e) { box.replaceChildren(h("div", { class: "notice err" }, h("div", {}, e.error || "Nicht möglich."))); }
 }
-/* Support-Paket: erst Vorschau zum Durchlesen, dann "Speichern unter …" (Dialog des Systems), danach Bestätigung mit dem Pfad. */
-async function dashSupport() {
-  const box = document.getElementById("dash-msg"); if (!box) return;
-  let r;
-  try { r = await api("/api/support-package", { save: false }); }
-  catch (e) { box.replaceChildren(h("div", { class: "notice err" }, h("div", {}, e.error || "Nicht möglich."))); return; }
+/* Support-Paket: erst Vorschau zum Durchlesen, dann "Speichern unter …" (Dialog des Systems), danach Bestätigung mit dem Pfad.
+   Zuverlässig: sofortige Rückmeldung direkt unter dem Knopf, Vorschau bleibt bei jedem Neuzeichnen der Seite erhalten (S.support), Fehler werden angezeigt,
+   und das Fenster-Programm (pywebview) wird kurz abgewartet, falls es beim ersten Klick noch nicht bereit ist. */
+function supportBox() { return document.getElementById("support-msg"); }
+function supportShow() {
+  const box = supportBox(); if (!box) return;
+  const sp = S.support;
+  if (!sp) { box.replaceChildren(); return; }
+  if (sp.busy) { box.replaceChildren(h("div", { class: "loader", style: "margin:10px 0" }, h("i", { class: "spin", "aria-hidden": "true" }), h("span", { text: tr("Support-Paket wird erstellt …") }))); return; }
+  if (sp.error) { box.replaceChildren(h("div", { class: "notice err", style: "margin:10px 0" }, h("div", { text: sp.error }))); return; }
   const msg = h("div", {});
-  const done = (ok, text) => msg.replaceChildren(h("div", { class: "notice " + (ok ? "ok" : "warn"), style: "margin:8px 0 0" }, h("div", { text })));
-  const saveAs = async () => {
-    try {
-      const api2 = window.pywebview && window.pywebview.api;
-      if (api2 && api2.save_support_package) {
-        const p = await api2.save_support_package();
-        done(!!p, p ? tr("Gespeichert:") + " " + p + ". " + tr("Hänge die Datei an dein GitHub-Issue.") : tr("Nicht gespeichert (abgebrochen)."));
-      } else {
-        const s = await api("/api/support-package", { save: true });
-        done(true, tr("Gespeichert:") + " " + s.file + ". " + tr("Hänge die Datei an dein GitHub-Issue."));
-      }
-    } catch (e) { done(false, (e && (e.error || e.message)) || tr("Die Datei konnte nicht gespeichert werden.")); }
-  };
+  if (sp.done) msg.append(h("div", { class: "notice " + (sp.done.ok ? "ok" : "warn"), style: "margin:8px 0 0" }, h("div", { text: sp.done.text })));
   box.replaceChildren(h("div", { class: "dcard", style: "margin-top:14px" }, h("h3", {}, h("span", { text: "Support-Paket: Vorschau" })), h("div", { class: "dbody" },
     h("p", { class: "small", text: "Lies den Text kurz durch. Er enthält keine Passwörter, keine Server- oder Zugangsdaten. Gespeichert wird erst, wenn du einen Ort wählst." }),
-    h("textarea", { class: "lic-key", readonly: "readonly", rows: "12", text: r.text }),
+    h("textarea", { class: "lic-key", readonly: "readonly", rows: "12", text: sp.text }),
     h("div", { class: "actions", style: "margin:8px 0 0" },
-      h("button", { class: "btn primary mini", type: "button", onclick: saveAs }, "Speichern unter …"),
-      h("button", { class: "btn ghost mini", type: "button", onclick: () => box.replaceChildren() }, "Abbrechen")), msg)));
-  box.scrollIntoView({ block: "nearest" });
+      h("button", { class: "btn primary mini", type: "button", onclick: supportSave }, "Speichern unter …"),
+      h("button", { class: "btn ghost mini", type: "button", onclick: () => { S.support = null; supportShow(); } }, "Abbrechen")), msg)));
+}
+async function supportApi() {                                   // das Fenster-Programm meldet sich kurz nach dem Laden; beim allerersten Klick bis zu 3 s abwarten
+  for (let i = 0; i < 30; i++) {
+    const a = window.pywebview && window.pywebview.api;
+    if (a && a.save_support_package) return a;
+    if (!window.pywebview) return null;                         // kein Fenster-Programm (Browser-Modus): Datei im Berichte-Ordner ablegen
+    await new Promise(r => setTimeout(r, 100));
+  }
+  return null;
+}
+async function supportSave() {
+  const sp = S.support; if (!sp) return;
+  const done = (ok, text) => { sp.done = { ok, text }; supportShow(); };
+  try {
+    const api2 = await supportApi();
+    if (api2) {
+      const p = await api2.save_support_package();
+      done(!!p, p ? tr("Gespeichert:") + " " + p + ". " + tr("Hänge die Datei an dein GitHub-Issue.") : tr("Nicht gespeichert (abgebrochen)."));
+    } else {
+      const s = await api("/api/support-package", { save: true });
+      done(true, tr("Gespeichert:") + " " + s.file + ". " + tr("Hänge die Datei an dein GitHub-Issue."));
+    }
+  } catch (e) { done(false, (e && (e.error || e.message)) || tr("Die Datei konnte nicht gespeichert werden.")); }
+}
+async function dashSupport(ev) {
+  const btn = ev && ev.currentTarget;
+  if (btn) btn.disabled = true;
+  S.support = { busy: true }; supportShow();
+  try { const r = await api("/api/support-package", { save: false }); S.support = { text: r.text }; }
+  catch (e) { S.support = { error: (e && (e.error || e.message)) || tr("Nicht möglich.") }; }
+  if (btn) btn.disabled = false;
+  supportShow();
+  const box = supportBox(); if (box) box.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 function cmsNames() { return { joomla: "Joomla", wordpress: "WordPress", drupal: "Drupal", typo3: "TYPO3", contao: "Contao", prestashop: "PrestaShop", shopware: "Shopware" }; }
 function viewDashboard() {
@@ -2319,8 +2363,9 @@ function viewDashboard() {
   wrap.append(h("div", { class: "dcard", style: "margin-top:14px" }, h("h3", {}, h("span", { text: "Aktionen verwalten" })), h("div", { class: "dbody", id: "dash-acts" })));
   wrap.append(h("div", { class: "dcard", style: "margin-top:14px" }, h("h3", {}, h("span", { text: "Hilfe bei Fehlern" })), h("div", { class: "dbody" },
     h("p", { class: "small", text: "Das Support-Paket ist eine kurze Textdatei mit Versionen, dem Ergebnis jeder Prüfung und dem Update-Protokoll, ohne Passwörter, Server- oder Zugangsdaten." }),
-    h("button", { class: "btn mini ghost", type: "button", onclick: dashSupport }, "Support-Paket erstellen"))));
-  setTimeout(() => { renderDashServer(); dashActionsRender(); }, 0);
+    h("button", { class: "btn mini ghost", type: "button", onclick: dashSupport }, "Support-Paket erstellen"),
+    h("div", { id: "support-msg" }))));
+  setTimeout(() => { renderDashServer(); dashActionsRender(); supportShow(); }, 0);
   return wrap;
 }
 async function loadDashServer() {

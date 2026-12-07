@@ -201,7 +201,7 @@ def main(argv=None, show: Optional[Callable[[Any], str]] = None) -> int:
             os.environ.setdefault("CLAUDIA_LANG_DEFAULT", (locale.getlocale()[0] or os.environ.get("LANG", "") or "")[:2].lower())
         except (ValueError, TypeError):
             pass
-    from . import instance, paths
+    from . import instance, paths, startsplash
     from .server import data_dir
     lock = None
     if show is None and not os.environ.get("CLAUDIA_MULTI"):          # nur ein Programmfenster zur Zeit (Tests und Entwicklung: CLAUDIA_MULTI=1)
@@ -228,6 +228,7 @@ def main(argv=None, show: Optional[Callable[[Any], str]] = None) -> int:
         srv.app.selfupd_check_async()               # sucht im Hintergrund nach einer neuen Version; installiert wird nur nach Rückfrage im Fenster
     print("CLAUDIA_READY")                            # Stichwort für das Startfenster: der Server steht
     sys.stdout.flush()
+    startsplash.status("Programmfenster wird geöffnet ...")
 
     handed_over = threading.Event()
     if args.parent_pid:
@@ -237,6 +238,7 @@ def main(argv=None, show: Optional[Callable[[Any], str]] = None) -> int:
     def announce() -> None:
         """Die Seite ist im Programmfenster geladen: das Startfenster darf sich schließen."""
         handed_over.set()
+        startsplash.done()                          # Startbildschirm der Programmdatei (bleibt mindestens ein paar Sekunden sichtbar)
         print("CLAUDIA_WINDOW")
         sys.stdout.flush()
         if args.parent_pid:

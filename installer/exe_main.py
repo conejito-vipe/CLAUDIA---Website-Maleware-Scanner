@@ -76,8 +76,19 @@ def _streams() -> None:
 
 def run(argv=None) -> int:
     _streams()
+    try:
+        from claudia import startsplash                            # sofort sichtbar, noch vor den schweren Bausteinen (Windows)
+        startsplash.start()
+    except Exception as e:                                         # noqa: BLE001  (ohne Startbildschirm geht es trotzdem weiter)
+        sys.stderr.write("Startbildschirm nicht verfügbar (%s: %s)\n" % (type(e).__name__, e))
     from claudia.__main__ import main
-    rc = main(argv)
+    try:
+        rc = main(argv)
+    finally:
+        try:
+            startsplash.done()                                     # auch bei frühem Ende (läuft schon, Fehler): nie hängen lassen
+        except Exception:                                          # noqa: BLE001
+            pass
     if getattr(sys, "frozen", False):
         # Fenster ist zu: Prozess sicher beenden, auch wenn noch ein Hintergrundfaden hängt (sonst bleibt CLAUDIA.exe
         # unsichtbar im Speicher und ein neuer Start kann hängen)

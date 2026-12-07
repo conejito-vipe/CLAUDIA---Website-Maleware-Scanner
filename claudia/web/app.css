@@ -751,10 +751,45 @@ html.has-titlebar.maxed .bar { right: var(--sbw); }
 .run-view h1 { margin-bottom: 6px; }
 .run-view .lead { margin-top: 0; }
 .run-view > .card { margin-top: 14px !important; padding-top: 16px; padding-bottom: 16px; }
-.run-view .runwrap { margin-top: 12px; grid-template-columns: minmax(200px, min(300px, 34vh)) 1fr; }
-.run-view .found { margin-top: 10px; }
+/* Feste Aufteilung: Radar-Größe und Textfelder ändern sich nie mit der Länge der Texte (kein Springen, kein Schrumpfen des Radars).
+   Rechte Spalte darf schmal werden (minmax(0, 1fr)); Überschrift und Meldung haben feste Höhe (zwei Zeilen, dann "..."), die Funde vier Zeilen. */
+.run-view .runwrap { --radar: clamp(200px, 34vh, 300px); margin-top: 12px; grid-template-columns: var(--radar) minmax(0, 1fr); align-items: start; }
+.run-view .runwrap > div:not(.radar) { min-width: 0; }
+.run-view .runwrap .radar { width: var(--radar); height: var(--radar); }
+.run-view .now-title, .run-view .now-msg { overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: anywhere; min-height: 0; }
+.run-view .now-title { line-height: 1.25; height: 2.5em; }
+.run-view .now-msg { line-height: 1.45; height: 2.9em; }
+.run-view .meter { height: 28px; margin-top: 10px; align-items: baseline; flex-wrap: nowrap; overflow: hidden; }
+.run-view .found { margin-top: 10px; height: 88px; gap: 2px; overflow: hidden; align-content: start; }
+.run-view .found-i { height: 20px; }
+@media (max-width: 760px) { .run-view .runwrap { grid-template-columns: minmax(0, 1fr); } .run-view .runwrap .radar { margin: 0 auto; } }
+/* Läuft eine Prüfung, während man auf einer anderen Seite ist, blinkt der Schritt "Prüfung" langsam (Rückweg zur laufenden Prüfung) */
+.step.live { color: var(--accent); }
+.step.live .n { animation: step-live 2.2s ease-in-out infinite; }
+@keyframes step-live { 50% { opacity: .25; } }
+@media (prefers-reduced-motion: reduce) { .step.live .n { animation: none; outline: 2px solid var(--accent); border-radius: 50%; } }
 .run-view .actions { margin-top: 12px !important; }
 /* Im Programmfenster ist der Bildlaufbereich kleiner als das Fenster (Titel- und Statusleiste): Mindesthöhe ist dessen Höhe, nicht 100vh,
    sonst gibt es immer 72 px Bildlauf, auch wenn alles hineinpasst */
 html.has-titlebar .stage { min-height: 100%; box-sizing: border-box; }
 .site-sub { margin: -4px 0 8px; font-size: 12px; overflow-wrap: anywhere; }
+
+/* Update-Fenster: Versionen als Karten, Neuigkeiten, eine Reihe Schaltflächen (nie umbrechen) */
+#upddlg { width: min(680px, 96vw); max-width: none; }
+.upd-versions { display: flex; align-items: stretch; gap: 14px; margin: 4px 0 14px; }
+.upd-ver { flex: 1; display: flex; flex-direction: column; gap: 2px; padding: 10px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+.upd-ver.new { border-color: var(--accent); }
+.upd-ver b { font-family: var(--head); font-size: 22px; font-weight: 600; }
+.upd-lbl { font-size: 12px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); }
+.upd-date { font-size: 12.5px; color: var(--muted); }
+.upd-arrow { align-self: center; color: var(--muted); font-size: 20px; }
+.upd-h { font-weight: 600; margin: 4px 0 2px; }
+.upd-hint { font-size: 12.5px; margin: 8px 0 4px; }
+.upd-foot { display: flex; flex-direction: column; align-items: stretch; gap: 8px; }
+.upd-foot .dlg-actions { display: flex; flex-wrap: nowrap; justify-content: flex-end; align-items: flex-start; gap: 8px; margin: 0; }
+.upd-foot .dlg-actions .btn { white-space: nowrap; padding: 4px 12px; min-height: 30px; font-size: 12.5px; min-width: 0; }
+.upd-go { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.upd-foot .upd-link { align-self: center; font-size: 11px; white-space: nowrap; }
+.upd-ver { padding: 6px 12px; }
+.upd-ver b { font-size: 18px; }
+@media (max-width: 560px) { .upd-foot .dlg-actions { flex-wrap: wrap; } .upd-foot .dlg-actions .btn { flex: 1; padding-inline: 8px; } }
