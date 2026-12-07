@@ -16,7 +16,7 @@ from .database import fetch, need_db
 G = "erweiterungen"
 
 
-INSTALL_ONLY = re.compile(r"(^|/)(packages/|script\.install[^/]*\.php$|[^/]*installer[^/]*\.php$|install\.[^/]*$|uninstall\.[^/]*$)"
+INSTALL_ONLY = re.compile(r"(^|/)(packages/|script\.php$|script\.install[^/]*\.php$|[^/]*installer[^/]*\.php$|install\.[^/]*$|uninstall\.[^/]*$)"
                           r"|\.j3(_[a-z]+)?\.php$|(^|/)j3/"
                           r"|(^|/)components/com_[^/]+/extensions/", re.I)   # 3.1.4: mitgelieferte Zusatz-Erweiterungen (z. B. com_osmeta/extensions/*), werden an ihren Platz installiert      # .j3.php: Joomla-3-Fassung, die das Installationsskript unter Joomla 4+ entfernt
 MAX_DIFFS = 12           # so viele geänderte Dateien bekommen eine Gegenüberstellung (Codefenster)
@@ -212,6 +212,12 @@ def ext_integrity(ctx, res):
                 "Was genau anders ist, zeigt das Codefenster je Datei (- = Paket des Herstellers, + = Datei auf dem Server).",
                 changed[:60], "Erweiterung über Joomla neu installieren (Erweiterungen -> Verwalten -> Update bzw. gleiches Paket erneut installieren). Eigene Änderungen vorher sichern.",
                 evidence=evidence[:MAX_DIFFS])
+    vend = [e for e in extra if "/vendor/" in e]          # 3.1.4: Composer-Bibliotheken (z. B. helixultimate/vendor/scssphp) stehen oft nicht im Paketverzeichnis; die Schadcode-Suche prüft sie trotzdem
+    extra = [e for e in extra if "/vendor/" not in e]
+    if vend:
+        res.add("info", "%d PHP-Datei(en) in vendor-Ordnern von Erweiterungen, die nicht im Paket stehen" % len(vend),
+                "Hersteller legen mitgelieferte Bibliotheken (Composer) oft unter vendor/ ab und führen sie nicht in der Paketliste. Das ist üblich und kein Hinweis auf eine Manipulation. "
+                "Verdächtige Inhalte findet die Hintertür-Suche (Test 'Hintertüren (Web-Shells) in PHP-Dateien suchen') ohnehin in diesen Ordnern.", count_by_ext(vend) + vend[:20])
     if extra:
         res.add("warn", "%d zusätzliche oder (bei Templates) geänderte PHP-Datei(en) in Erweiterungs-Ordnern" % len(extra),
                 "Diese Dateien gehören nicht zum Paket des Herstellers oder wurden an einem Template geändert (Anpassungen sind dort üblich). Ein Versteck für Hintertüren ist möglich.",

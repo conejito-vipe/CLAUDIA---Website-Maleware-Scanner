@@ -141,6 +141,14 @@ class Fehlalarme(unittest.TestCase):
         self.assertEqual(len(inst), 1)
         self.assertEqual(len(normal), 1)
 
+    def test_script_php_install_only_and_vendor_extras_info_314(self):
+        from claudia.checks import ext_integrity
+        normal, inst = ext_integrity.split_missing(["com_htprotect: components/com_htprotect/script.php", "com_htprotect: components/com_htprotect/htprotect.php"])
+        self.assertEqual([m.split(": ")[1].rsplit("/", 1)[1] for m in inst], ["script.php"])
+        self.assertEqual(len(normal), 1)
+        src = open(ext_integrity.__file__, encoding="utf-8").read()
+        self.assertIn('"/vendor/" in e', src)                                      # vendor-Dateien nur als Hinweis, übrige zusätzliche Dateien bleiben "Bitte prüfen"
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -8151,6 +8151,10 @@
 "Neu": "New",
 "Release-Seite öffnen": "Open release page",
 "Support-Paket wird erstellt …": "Creating support package …",
-"Verbindungen, Einstellungen und Berichte bleiben unverändert.": "Connections, settings and reports stay unchanged."
+"Verbindungen, Einstellungen und Berichte bleiben unverändert.": "Connections, settings and reports stay unchanged.",
+"%d PHP-Datei(en) in vendor-Ordnern von Erweiterungen, die nicht im Paket stehen": "%d PHP file(s) in vendor folders of extensions that are not listed in the package",
+"Das ist üblich und kein Hinweis auf eine Manipulation.": "This is common and not a sign of tampering.",
+"Hersteller legen mitgelieferte Bibliotheken (Composer) oft unter vendor/ ab und führen sie nicht in der Paketliste.": "Vendors often place bundled libraries (Composer) under vendor/ and do not list them in the package list.",
+"Verdächtige Inhalte findet die Hintertür-Suche (Test 'Hintertüren (Web-Shells) in PHP-Dateien suchen') ohnehin in diesen Ordnern.": "The backdoor search (test 'Search for backdoors (web shells) in PHP files') covers these folders anyway."
 }
 }
