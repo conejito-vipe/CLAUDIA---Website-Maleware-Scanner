@@ -174,7 +174,7 @@ ins_un:`<h3>Uninstall</h3><p>Via Windows (Settings &gt; Apps) or in the program 
 dash_eb:`Dashboard`, dash_h:`CLAUDIA in numbers`,
 dash_n:`Downloads only count the release files on GitHub, not the source code download and no clones. GitHub has no ratings, so the dashboard shows stars.`,
 foot:`Without any warranty or guarantee of success. vibecoded for humans not systems by <a href="https://github.com/conejito-vipe" target="_blank" rel="noopener noreferrer">conejito-vipe</a> with Claude (Anthropic). Source code openly readable.<br>Checks are read-only. Changes to the server are at your own risk and only via the buttons you activate yourself.`,
-foot2:`CLAUDIA 3.1.4 · Documentation as of 2026-12-08 · <a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner" target="_blank" rel="noopener noreferrer">GitHub repository</a>`
+foot2:`CLAUDIA 3.1.8 · Documentation as of 2026-12-08 · <a href="https://github.com/conejito-vipe/CLAUDIA---Website-Maleware-Scanner" target="_blank" rel="noopener noreferrer">GitHub repository</a>`
 };
 
 /* ===== Daten (aus claudia_projekt.json, Stand 2.18.0, 2026-11-24); Englisch steht jeweils direkt daneben ===== */
