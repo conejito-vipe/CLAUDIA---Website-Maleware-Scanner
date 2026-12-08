@@ -13,6 +13,8 @@ personal_files = ["profile.json", "bekannte_server.json", "einstellungen.json"]
 [release]
 deps = ["paramiko>=3.4", "cryptography>=41", "pywebview>=5.0"]
 testpath = "fake_paramiko:.."
+# CLAUDIA hat noch die eigene release.yml (ohne Installationstest); Umstellung auf die Framework-Vorlage steht aus
+workflow = false
 
 [website]
 url = "https://conejito-claudia.pages.dev/"
