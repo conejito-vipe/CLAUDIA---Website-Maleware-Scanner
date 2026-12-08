@@ -26,6 +26,22 @@ cat <<'EOF'
 EOF
 ''' % XML
 
+import hashlib  # noqa: E402
+
+DEMO_URL = "https://example.org/demo-2.0.0.zip"
+SUM_DEMO = hashlib.sha256(("PK" + DEMO_URL).encode()).hexdigest()
+XML_BOTH = ("<?xml version=\"1.0\"?><updates>"
+            "<update><name>Demo</name><element>com_demo2</element><version>2.0.0</version><sha256>%s</sha256><downloads><downloadurl type=\"full\" format=\"zip\">%s</downloadurl></downloads></update>"
+            "<update><name>Paid</name><element>com_paid</element><version>3.0.0</version><sha256>%s</sha256><downloads><downloadurl type=\"full\" format=\"zip\">https://example.org/paid-3.0.0.zip</downloadurl></downloads></update>"
+            "</updates>") % (SUM_DEMO, DEMO_URL, SUM)
+# Paid: Schutzseite, Demo: normales Paket (wie der Ersatz-curl der übrigen Tests: "PK" + Adresse)
+CURL_MIXED = r'''out=""; prev=""; last=""; for a in "$@"; do if [ "$prev" = "-o" ]; then out="$a"; fi; prev="$a"; last="$a"; done
+if [ -n "$out" ]; then case "$last" in *paid-3.0.0*) printf '<html><title>Loader</title></html>' > "$out";; *) printf 'PK%%s' "$last" > "$out";; esac; exit 0; fi
+cat <<'EOF'
+%s
+EOF
+''' % XML_BOTH
+
 
 class Blocked(t.UpdateExtensions):
     def _ctx(self):
@@ -53,6 +69,19 @@ class Blocked(t.UpdateExtensions):
         self.assertNotIn("Auch nach", res["error"])
         self.assertFalse(any("Wiederholung 1 von" in x for _, x in events))
         self.assertEqual(self_version(self.w), "1.0.0")                       # nichts wurde installiert oder verändert
+
+    def test_partly_blocked_is_not_ok(self):
+        """Eine Erweiterung kommt durch, eine hängt am Bot-Schutz: Gesamtergebnis darf NICHT 'ok' sein (sonst glaubt man, alles sei aktuell)."""
+        first = self.r.extra_path.split(os.pathsep)[0]
+        t.script(os.path.join(first, "curl"), CURL_MIXED)
+        ctx = self._ctx()
+        ctx["ext_updates"].append({"uid": 2, "eid": 901, "name": "Paid", "element": "com_paid", "old_version": "1.0.0", "new_version": "3.0.0",
+                                   "detailsurl": "https://example.org/paid.xml", "needs_key": False})
+        res = actions.run_action(self.r, self.w["site_rel"], "update_extensions", {"php": "php8.3", "selected": [1, 2]}, t.CHOICES,
+                                 emit=lambda k, x: None, context=ctx)
+        self.assertEqual(res["updated"], ["Demo"], res)
+        self.assertEqual([b["name"] for b in res["blocked"]], ["Paid"])
+        self.assertFalse(res["ok"])
 
 
 def self_version(w):
