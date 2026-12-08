@@ -22,7 +22,7 @@ import time
 import zipfile
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from . import __version__, coreref, signatur
+from . import __version__, coreref, exeupdate, signatur
 from .util import atomic_write, vcmp
 
 REPO = "conejito-vipe/CLAUDIA---Website-Maleware-Scanner"
@@ -86,10 +86,11 @@ def parse_release(data: Dict[str, Any], current: str) -> Dict[str, Any]:
         "version": version, "newer": vcmp(version, current) > 0, "notes": notes[:MAX_NOTES], "page": str(data.get("html_url") or ""),
         "name": str(asset.get("name") or ""), "url": url, "sig_url": sig_url, "size": int(asset.get("size") or 0), "sha256": sha,
         "published": str(data.get("published_at") or "")[:10],
+        "frozen_assets": exeupdate.pick_assets(data, version, DOWNLOAD_PREFIX),
     }
 
 
-FROZEN = bool(getattr(sys, "frozen", False))          # als einzelne Programmdatei (.exe / Mac-App) gebaut: Updates werden dann von der Release-Seite geladen
+FROZEN = bool(getattr(sys, "frozen", False))          # gebaute Fassung (.exe / Mac-App): Update über exeupdate.py (Installer bzw. Ordnertausch)
 
 
 def notes_for_lang(body: str, lang: str) -> str:
@@ -306,7 +307,7 @@ def install(info: Dict[str, Any], root: str, data_dir: str, progress: Optional[C
     try:
         version = str(info.get("version") or "")
         if FROZEN:
-            raise UpdateError("Diese Fassung besteht aus einer einzelnen Programmdatei und aktualisiert sich nicht selbst. Bitte die neue Version von der Release-Seite laden.")
+            raise UpdateError("Die gebaute Fassung wird über exeupdate aktualisiert (Ordnertausch bzw. Installer), notfalls von der Release-Seite.")
         if not VERSION_RE.match(version) or vcmp(version, current) <= 0:
             raise UpdateError("Keine neuere Version.")
         url = str(info.get("url") or "")

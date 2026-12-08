@@ -22,7 +22,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
 
-from . import angebot, appupdate, lizenz, schalt, support, verlauf, wissen, cms as cmsmod, contao, drupal, prestashop, shopware, typo3, APP_NAME, __version__, actionplan, actions, baseline, hoster, joomla, logsave, phpdetect, probe as probe_mod, report, snippets, uninstall, wordpress
+from . import angebot, appupdate, exeupdate, lizenz, schalt, support, verlauf, wissen, cms as cmsmod, contao, drupal, prestashop, shopware, typo3, APP_NAME, __version__, actionplan, actions, baseline, hoster, joomla, logsave, phpdetect, probe as probe_mod, report, snippets, uninstall, wordpress
 from .db import DbError
 from .engine import Ctx, Engine, Settings
 from . import helpdocs, i18n
@@ -429,6 +429,9 @@ class App:
         self.selfupd: Dict[str, Any] = {"checked": False, "checking": False, "ok": None, "info": None, "error": "", "last": 0.0,
                                         "install": {"running": False, "pct": 0, "step": "", "error": "", "done": False}}
         self.selfupd_pending: Dict[str, Any] = {}
+        self.selfupd_kind = exeupdate.kind()  # gebaute Fassung: 'setup' | 'portable' | 'mac'; Quelltext: ''
+        if self.selfupd_kind:
+            exeupdate.cleanup(self.dir)       # alten Stand eines erfolgreichen Updates entfernen
         self.last_export = ""
         self.settings_file = os.path.join(self.dir, "einstellungen.json")
         self.lang = self._load_lang()
@@ -930,7 +933,14 @@ class App:
         return {"current": __version__, "checked": u["checked"], "checking": u["checking"], "ok": u["ok"], "error": u["error"],
                 "info": dict(info, notes=appupdate.notes_for_lang(str(info.get("notes") or ""), self.lang)) if newer else None, "newer": newer,
                 "skipped": bool(newer and appupdate.skipped(self.dir, str(info.get("version") or ""))),
-                "installable": bool(newer and info.get("url") and info.get("sha256") and not appupdate.FROZEN), "frozen": appupdate.FROZEN, "install": u["install"]}
+                "installable": self._selfupd_installable(info, newer), "frozen": bool(self.selfupd_kind), "kind": self.selfupd_kind, "install": u["install"]}
+
+    def _selfupd_installable(self, info: Dict[str, Any], newer: bool) -> bool:
+        if not newer:
+            return False
+        if self.selfupd_kind:
+            return exeupdate.installable(info, self.selfupd_kind)
+        return bool(info.get("url") and info.get("sha256") and not appupdate.FROZEN)
 
     def selfupd_check(self) -> Dict[str, Any]:
         with self.selfupd_lock:
@@ -968,7 +978,7 @@ class App:
             info = self.selfupd.get("info") or {}
             if not info.get("newer") or str(info.get("version")) != version:
                 raise ApiError("Diese Version wurde nicht gefunden. Bitte erneut nach Updates suchen.", 409)
-            if not (info.get("url") and info.get("sha256")):
+            if not self._selfupd_installable(info, True):
                 raise ApiError("Für diese Version gibt es kein Paket mit veröffentlichter Prüfsumme. Bitte von der Release-Seite laden.", 409)
             if self.selfupd["install"]["running"]:
                 raise ApiError("Das Update läuft bereits.", 409)
@@ -980,10 +990,15 @@ class App:
         def prog(p: int, t: str) -> None:
             with self.selfupd_lock:
                 self.selfupd["install"].update(pct=p, step=t)
-        r = appupdate.install(info, self.selfupd_root or appupdate.root_dir(), self.dir, prog, self.selfupd_fetch)
+        if self.selfupd_kind:
+            r = exeupdate.prepare(info, self.selfupd_kind, self.dir, prog, self.selfupd_fetch, self.selfupd_root or None)
+            if not r.get("ok"):
+                r["log"] = os.path.join(self.dir, appupdate.LOG_FILE)
+        else:
+            r = appupdate.install(info, self.selfupd_root or appupdate.root_dir(), self.dir, prog, self.selfupd_fetch)
         with self.selfupd_lock:
             if r.get("ok"):
-                self.selfupd_pending = {"staging": r.get("staging") or ""}
+                self.selfupd_pending = {"staging": r.get("staging") or "", "plan": r.get("plan")}
                 self.selfupd["install"] = {"running": False, "pct": 100, "step": "Fertig", "error": "", "done": True}
             else:
                 self.selfupd["install"] = {"running": False, "pct": 0, "step": "", "error": str(r.get("error") or "Fehler"), "done": False, "log": r.get("log") or ""}
@@ -993,10 +1008,14 @@ class App:
             if not self.selfupd["install"].get("done"):
                 raise ApiError("Es liegt kein fertiges Update vor.", 409)
             staging = str(self.selfupd_pending.get("staging") or "")
+            plan = self.selfupd_pending.get("plan")
         self.disconnect()
         if os.environ.get("CLAUDIA_NO_RESTART"):
             return {"ok": True, "started": False}
-        pid = appupdate.restart(self.selfupd_root or appupdate.root_dir(), staging)
+        if plan:
+            pid = exeupdate.restart(plan, self.dir)
+        else:
+            pid = appupdate.restart(self.selfupd_root or appupdate.root_dir(), staging)
         return {"ok": True, "started": pid is not None}
 
     # ------------------------------------------------------------ Sprache

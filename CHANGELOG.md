@@ -2,6 +2,18 @@
 
 Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 
+## 3.1.5 (2026-12-08) - Update for the exe as well, crash after connecting fixed
+
+### Program update in the exe and the Mac app
+- **What:** "Install update" now also works in the built versions. Installed with the Windows installer: CLAUDIA downloads CLAUDIA-Setup-<version>.exe, checks the SHA-256, closes and runs the installer silently over the existing installation (same folder, Inno rolls back on errors by itself), then CLAUDIA restarts. Portable folder and Mac app: the matching ZIP is downloaded, checked and extracted next to the program; after closing, the old folder or CLAUDIA.app is renamed and the new version is put in its place (if that fails, it is renamed back). The old version is removed on the next start of the new version. Nothing in the program is changed before it closes.
+- **Why:** In the exe the button was greyed out and the new version had to be downloaded by hand.
+- **How:** exeupdate.py (kind, pick_assets, prepare, script, restart, cleanup), appupdate.parse_release (frozen_assets), server.py (selfupd_*), app.js (renderUpdate). Checksum from GitHub's value for the file or from SHA256SUMS.txt; with signature checking enabled, the .sig file as well.
+
+### Crash after connecting (exe) fixed
+- **What:** The exe closed without a message when connecting to the server.
+- **Why:** Image and text objects of the start screen (tkinter) were released by garbage collection in another thread while paramiko was loading; Tcl then aborts hard (Windows error 0x80000003).
+- **How:** startsplash.py keeps its tkinter objects until the program ends and only cleans up in its own thread.
+
 ## 3.1.4 (2026-11-30) - Joomla update service always stays on, install package from PC, single instance, local folders, help, dashboard
 
 ### Joomla update service always stays on (with its own check)

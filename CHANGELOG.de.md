@@ -2,6 +2,18 @@
 
 Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 
+## 3.1.5 (2026-12-08) - Update auch für die exe, Absturz nach dem Verbinden behoben
+
+### Programm-Update auch in der exe und der Mac-App
+- **Was:** "Update installieren" funktioniert jetzt auch in den gebauten Fassungen. Vom Windows-Installer eingerichtet: CLAUDIA lädt CLAUDIA-Setup-<Version>.exe, prüft die SHA-256, beendet sich und spielt den Installer still über die vorhandene Installation (gleicher Ordner, Inno rollt bei Fehlern selbst zurück), danach startet CLAUDIA neu. Portabler Ordner und Mac-App: Das passende ZIP wird geladen, geprüft und neben dem Programm entpackt; nach dem Beenden wird der alte Ordner bzw. CLAUDIA.app umbenannt und die neue Fassung an seine Stelle gesetzt (scheitert das, wird zurückbenannt). Der alte Stand wird beim nächsten Start der neuen Version entfernt. Vor dem Beenden wird am Programm nichts verändert.
+- **Warum:** In der exe war der Knopf ausgegraut, die neue Version musste von Hand geladen werden.
+- **Wie:** exeupdate.py (kind, pick_assets, prepare, script, restart, cleanup), appupdate.parse_release (frozen_assets), server.py (selfupd_*), app.js (renderUpdate). Prüfsumme aus der GitHub-Angabe der Datei oder aus SHA256SUMS.txt; bei aktiver Unterschriftsprüfung zusätzlich die .sig-Datei.
+
+### Absturz nach dem Verbinden (exe) behoben
+- **Was:** Die exe schloss sich beim Verbinden mit dem Server ohne Meldung.
+- **Warum:** Bild- und Textobjekte des Startbilds (tkinter) wurden vom Aufräumen des Speichers in einem anderen Faden freigegeben, während paramiko geladen wurde; Tcl bricht dann hart ab (Windows-Fehler 0x80000003).
+- **Wie:** startsplash.py hält seine tkinter-Objekte bis zum Programmende und räumt nur im eigenen Faden auf.
+
 ## 3.1.4 (2026-11-30) - Joomla-Update-Dienst bleibt immer an, Paket vom PC installieren, nur ein CLAUDIA zur Zeit, lokale Ordner, Hilfe, Dashboard
 
 ### Joomla-Update-Dienst bleibt immer an (mit eigener Prüfung)

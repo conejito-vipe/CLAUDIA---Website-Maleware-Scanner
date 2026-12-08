@@ -26,6 +26,7 @@ class StartSplash:
         self._made = threading.Event()
         self._status = "Programm wird gestartet ..."
         self.failed = ""
+        self._keep: list = []      # tkinter-Objekte bleiben bis Programmende hier: nie in einem fremden Faden freigeben (sonst Tcl-Absturz 0x80000003)
         self._thread = threading.Thread(target=self._run, name="claudia-startsplash", daemon=True)
 
     # ---- aus dem Haupt-Faden
@@ -48,6 +49,7 @@ class StartSplash:
             import tkinter as tk
             from . import tkskin
             root = tk.Tk()
+            self._keep.append(root)
             root.withdraw()
             root.overrideredirect(True)                          # ohne Rahmen: ein Startbildschirm, kein Fenster zum Wegklicken
             try:
@@ -62,6 +64,7 @@ class StartSplash:
             sw, sh = root.winfo_screenwidth(), root.winfo_screenheight()
             root.geometry("%dx%d+%d+%d" % (w, h, max(0, (sw - w) // 2), max(0, (sh - h) // 2 - 20)))
             skin = tkskin.Skin(root, scale, os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets"), False, "Starte ...")
+            self._keep.append(skin)
             for ch in skin.buttons.winfo_children():
                 ch.destroy()
             try:
@@ -83,6 +86,7 @@ class StartSplash:
                     skin.title_var.set(self._status)
                 skin.set_pct(int(state["pct"]))
                 root.after(60, tick)
+            self._keep.append(tick)
             root.deiconify()
             root.update()
             self._made.set()
@@ -96,6 +100,11 @@ class StartSplash:
                 pass
         finally:
             self._made.set()
+            try:
+                import gc
+                gc.collect()                                     # Reste dieses Fadens hier aufräumen, nicht später in einem anderen
+            except Exception:                                    # noqa: BLE001
+                pass
 
 
 def wanted() -> bool:
