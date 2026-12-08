@@ -9,8 +9,9 @@
 ; (Update im Programm) startet das Programm wieder. Das ist der beste Stand aus CLAUDIA und CLAUDIOS, er gilt für alle Programme.
 ; Optional im Programm-app.iss VOR dem Include: AppFullName (langer Name, Standard = AppShortName), LicenseDe (deutsche Lizenzdatei, Standard
 ; ..\LIZENZ.txt), AppSrcDir (Ordner der gebauten Dateien, Standard ..\dist-exe\_work\dist\<Name>). Weitere Dateien oder Löschregeln: eigene
-; Abschnitte ([Files], [InstallDelete], [UninstallDelete], ...) VOR dem Include in der app.iss (Inno erlaubt jeden Abschnitt mehrfach; die Vorlage
-; endet mit [Code], alles dahinter würde als Programmcode gelesen).
+; Abschnitte (Files, InstallDelete, UninstallDelete, ...) VOR dem Include in der app.iss (Inno erlaubt jeden Abschnitt mehrfach; die Vorlage
+; endet mit dem Code-Abschnitt, alles dahinter würde als Programmcode gelesen). In Kommentaren nie Abschnittsnamen in eckigen Klammern
+; schreiben: Tests der Programme suchen die Abschnitte im Text.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
