@@ -1,7 +1,7 @@
 {
  "files": {
-  ".github/workflows/release.yml": "4a8b4a563997693cd2ad3d867c65cac0b5aac6f2d3004252fb5bf9de5075d112",
-  "conejito_fw/__init__.py": "c9a064d84cea17979bf6e84fe09108b31d640b00a28ae723bb8e87069a048e6a",
+  ".github/workflows/release.yml": "bef0de97a7a0838f2aeea69eab5f85a501722c392dfdfecb7c49f7c87c6af339",
+  "conejito_fw/__init__.py": "37751ae5d35e53f9a61b1a9350727d3fe8c2dbd63fd55efb233a0dd195d5d36b",
   "conejito_fw/app.py": "1a9729d902f418866727b12d0dfb6873e1049761213a61f60f2c138d8abab789",
   "conejito_fw/check.py": "782a2f0d7ef3a326540bb813ea23f6d2af7495b7e4ed34c22decfc97d42d5bde",
   "conejito_fw/core/crashlog.py": "cc81844edb85c63ca1ebc54770a255faf8d4a1ddc94fe4a301cc1e698468bd1d",
@@ -43,17 +43,17 @@
   "conejito_fw/website/projekte.json": "0c593a7626fd865dd026d52a7ddf44fcd24f6188af1b534cf046722ae052c63f",
   "conejito_fw_release/ABLAUF.md": "104d138930858a09977234a2957d116618d61f065b2778aea370efd183786d9b",
   "conejito_fw_release/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-  "conejito_fw_release/release.yml.template": "9f7dfde2d8571597506ea9f31e0e3ebe0f7fa44b70edc121a48eed0ae96ff600",
+  "conejito_fw_release/release.yml.template": "0c88745d2f9ddeb084de4db64f3f75945ae306100d88149036c2d0bfb6fc21f2",
   "conejito_fw_release/release_tools.py": "f9384e0e30156d5f19751515b28be2736146e8a8df2b89a54bdc14a6cfee6533",
   "conejito_fw_setup/custom.css.template": "00b8ae06cc515e36084258557066618b39c076bdc020a04a9b0b735e74b5a9a7",
   "conejito_fw_setup/gitignore.template": "c77fdc147f1ba52e0bb8690ea2f7cd5d98a757997074110efd01a5d4174d41b8",
   "conejito_fw_setup/hinweis_smartscreen.bmp": "c8b0ccaaecb82708ad7c1c225dd6a68d040eb1da7b60dbf903c731f62b9ab387",
-  "conejito_fw_setup/template.iss": "0238a08eb1d886cd41294043a36d2668bc9a862294edddc61d2fed3b5678318c",
+  "conejito_fw_setup/template.iss": "449def6c376173d24cd9a1cd6738f22c0ecfe84f987ba9454ae161215baa2571",
   "conejito_fw_setup/test_conejito_fw.py.template": "bbff4460511983ba106cbe2d85900ec53a0f85de7f2176acdd92a68906778f75",
   "conejito_fw_setup/wizard.bmp": "83fb4e85439493e7c6015b3726c78d4d1537ac94c0d69a58ac78d552a6ed5714",
   "conejito_fw_setup/wizard_small.bmp": "13dfd2121bbb09b0634953d0e734c3d7ba24e8bc00a443a0e895eaba9ae70007"
  },
- "framework": "0.3.13",
+ "framework": "0.3.15",
  "teile": [
   "core",
   "dashboard",
