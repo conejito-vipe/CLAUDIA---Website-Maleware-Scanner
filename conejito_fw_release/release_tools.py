@@ -6,7 +6,7 @@
   python release/release_tools.py check <Datei> [<Datei> ...]           Release-Texte auf verbotene Inhalte prüfen (Exit 1 bei Fund)
   python release/release_tools.py changelog <docs-Ordner> <Name> de|en  CHANGELOG.md aus aenderungen.<sprache>.txt erzeugen (stdout)
 
-Verboten in Release-Texten und auf GitHub: Lizenz-, Preis-, Zahlungs- und Rabattangaben (FORBIDDEN)."""
+Verboten in Release-Texten und auf GitHub: Lizenz-, Preis-, Kosten-, Zahlungs- und Rabattangaben, auch in anderen Sprachen und Wortformen (FORBIDDEN)."""
 from __future__ import annotations
 
 import hashlib
@@ -16,7 +16,9 @@ import sys
 from typing import List
 
 SUMS = "SHA256SUMS.txt"
-FORBIDDEN = [r"paypal", r"rabatt", r"\bRB1\b", r"lizenzschl[üu]ssel", r"licen[cs]e\s*key", r"\bpreis(e|en)?\b", r"\bprice(s)?\b", r"€\s*\d|\d\s*€", r"\bEUR\s*\d"]
+FORBIDDEN = [r"paypal", r"rabatt", r"\bRB1\b", r"lizenzschl[üu]ssel", r"licen[cs]e\s*key", r"\bpreis(e|en)?\b", r"\bprice(s)?\b",
+    r"kost", r"cost", r"\bco[uû]ts?\b", r"\bprix\b", r"\bprecios?\b", r"\bprezz[oi]\b", r"\bpre[cç]os?\b", r"\bprij[sz]\w*",   # Kosten in jeder Sprache und Form (kostet, kostenlos, costs, coût, coste, ...)
+     r"€\s*\d|\d\s*€", r"\bEUR\s*\d"]
 KINDS = [
     ("{n}-Setup-{v}.exe", "Windows installer, single file, no Python needed (per-user, no administrator rights)"),
     ("{n}_v{v}_Windows.zip", "Windows, portable folder with {n}.exe, no Python needed"),

@@ -2,6 +2,13 @@
 
 Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 
+## 3.1.9 (2026-12-08) - Stricter text check for release texts
+
+### Release texts are checked before the build
+- **What:** The release texts (changelog, release notes) are checked for unwanted details before the build, in any language and word form. The build stops on a match.
+- **Why:** Release texts should only describe the program.
+- **How:** Framework 0.3.12 (release_tools.FORBIDDEN); wording of older changelog entries adjusted.
+
 ## 3.1.8 (2026-12-08) - Same release pipeline as the other programs
 
 ### Installer and release from the CONEJITO Framework
@@ -697,10 +704,10 @@ Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 - **Why:** Shows at a glance where scans come from.
 - **How:** Official RDAP lookup at the five regional registries (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC); the responsible one is determined via the IANA list; only the truncated network is queried (last byte masked), never the full IP. Honest limits: This is the registration country, not the exact location; in the development environment the lookup was tested only with simulated responses, not live. Flags: Twemoji Country Flags (font: MIT; graphics: CC BY 4.0, Twitter/X and contributors).
 
-### Official logos, profile name, costs and stars
-- **What:** In the connection window, the official logo is shown next to the CMS name. Under "connected", the profile name comes first, then the server address. Installable tools are marked as free or paid and, if WordPress.org provides it, with their rating.
-- **Why:** Easier to see what you are looking at and whether something costs money.
-- **How:** The logos are loaded from the official servers at runtime and shown unaltered, not bundled. Sources: extensions.joomla.org and de.wordpress.org/plugins count as verified; the selection is deliberately small. Honest limits: Whether Joomla's brand policy allows a logo in programs is not clarified; concrete JED costs are not shown; the program trusts known security and backup extensions but does not look up every arbitrary extension at JED; the element identifier of Akeeba Backup for Joomla has not been checked against an installation.
+### Official logos, profile name and stars
+- **What:** In the connection window, the official logo is shown next to the CMS name. Under "connected", the profile name comes first, then the server address. Installable tools show, if WordPress.org provides it, their rating.
+- **Why:** Easier to see what you are looking at.
+- **How:** The logos are loaded from the official servers at runtime and shown unaltered, not bundled. Sources: extensions.joomla.org and de.wordpress.org/plugins count as verified; the selection is deliberately small. Honest limits: Whether Joomla's brand policy allows a logo in programs is not clarified; concrete JED details are not shown; the program trusts known security and backup extensions but does not look up every arbitrary extension at JED; the element identifier of Akeeba Backup for Joomla has not been checked against an installation.
 
 ### Uninstall in its own window
 - **What:** The "Uninstall" button is at the bottom right; the uninstall runs in its own window with the size and layout of the start window, and the selection is readable.

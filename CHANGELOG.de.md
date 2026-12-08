@@ -2,6 +2,13 @@
 
 Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 
+## 3.1.9 (2026-12-08) - Strengere Textprüfung für Release-Texte
+
+### Release-Texte werden vor dem Bau geprüft
+- **Was:** Die Release-Texte (Änderungsprotokoll, Release-Notes) werden vor dem Bau auf unerwünschte Angaben geprüft, in jeder Sprache und Wortform. Der Bau stoppt, wenn ein Treffer vorkommt.
+- **Warum:** Release-Texte sollen nur das Programm beschreiben.
+- **Wie:** Framework 0.3.12 (release_tools.FORBIDDEN); Wortlaut älterer Änderungseinträge angepasst.
+
 ## 3.1.8 (2026-12-08) - Derselbe Release-Ablauf wie bei den anderen Programmen
 
 ### Installer und Release aus dem CONEJITO Framework
@@ -422,7 +429,7 @@ Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 ## 2.10.1 (2026-11-20) - Lizenz
 
 ### Lizenz neu gefasst
-- **Was:** Die Lizenz (LICENSE, LIZENZ.txt, Abschnitt in den READMEs) ist neu: kostenlos nur für Privatpersonen und gemeinnützige Organisationen, keine kommerzielle Nutzung, keine Änderung und keine Weitergabe ohne Zustimmung des Urhebers. Parteien und Gruppen, die vom Verfassungsschutz als rechtsextremistische Bestrebung eingestuft oder verboten sind, sind ausgeschlossen. Die Fußzeile heißt jetzt "vibecoded" und nennt conejito-vipe.
+- **Was:** Die Lizenz (LICENSE, LIZENZ.txt, Abschnitt in den READMEs) ist neu: nutzbar nur für Privatpersonen und gemeinnützige Organisationen, keine kommerzielle Nutzung, keine Änderung und keine Weitergabe ohne Zustimmung des Urhebers. Parteien und Gruppen, die vom Verfassungsschutz als rechtsextremistische Bestrebung eingestuft oder verboten sind, sind ausgeschlossen. Die Fußzeile heißt jetzt "vibecoded" und nennt conejito-vipe.
 - **Warum:** Die bisherige Freeware-Lizenz erlaubte berufliche Nutzung, Änderung und Weitergabe. Das ist nicht mehr gewollt. Die Anknüpfung an den Verfassungsschutz macht den Ausschluss nachprüfbar.
 - **Wie:** Reine Text-Änderung; am Programm und an den Prüfungen ändert sich nichts.
 
@@ -511,7 +518,7 @@ Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 - **Wie:** Die Zuordnung von extract.php beruht auf einem Schluss (gleiche Änderungszeit wie ein Kerndatei) und wurde nicht an einer echten Installation geprüft.
 
 ### Oberfläche
-- **Was:** Deinstallations-Dialog neu aufgebaut (Schließen-Knopf oben rechts, Knöpfe unten fest, gleiche Größe wie im Hauptfenster, nichts ragt über die Bildlaufleiste). Logo bündig mit der Linie unter der Navigation. Link zur Anleitung für den kostenlosen Safe-Browsing-Schlüssel im Startformular und im Befund; Adressen in Befunden sind anklickbar. Empfehlungen für Erweiterungen: erst kostenlos, dann unter eigener Überschrift kostenpflichtig. Das Hilfefenster bleibt während der Prüfung bedienbar und verschiebbar. Ordner früherer Versionen werden beim Start übernommen (umbenannt, sonst kopiert und geprüft).
+- **Was:** Deinstallations-Dialog neu aufgebaut (Schließen-Knopf oben rechts, Knöpfe unten fest, gleiche Größe wie im Hauptfenster, nichts ragt über die Bildlaufleiste). Logo bündig mit der Linie unter der Navigation. Link zur Anleitung für den Safe-Browsing-Schlüssel im Startformular und im Befund; Adressen in Befunden sind anklickbar. Empfehlungen für Erweiterungen: erst frei nutzbare, dann unter eigener Überschrift weitere. Das Hilfefenster bleibt während der Prüfung bedienbar und verschiebbar. Ordner früherer Versionen werden beim Start übernommen (umbenannt, sonst kopiert und geprüft).
 - **Warum:** Einheitliche Größen, Abstände und Beschriftungen in allen Fenstern; der Link spart die Suche nach der Anleitung für den Safe-Browsing-Schlüssel.
 - **Wie:** Nur unter Linux im Browser getestet, noch nicht im Windows-Fenster.
 
@@ -540,7 +547,7 @@ Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 ### Sicherheits-Erweiterung und Sicherungsordner
 - **Was:** Die Empfehlung einer Sicherheits-Erweiterung steht nur noch oben. Sicherungsordner auf dem Server heißen jetzt claudia-sicherung-... (Quarantäne: claudia-quarantaene-...); Ordner früherer Versionen bleiben sichtbar und löschbar.
 - **Warum:** Der Name soll zum Programm passen, und die Empfehlung soll nicht doppelt erscheinen.
-- **Wie:** Direkt installierbar sind WordPress-Erweiterungen und bei Joomla die kostenlosen Securitycheck, HTProtect und Admin Tools Core (Update-Server laut Manifest des Pakets, nur gegen nachgebildete Antworten getestet). Die übrigen Joomla-Erweiterungen bleiben ein Link zur Store-Seite.
+- **Wie:** Direkt installierbar sind WordPress-Erweiterungen und bei Joomla Securitycheck, HTProtect und Admin Tools Core (Update-Server laut Manifest des Pakets, nur gegen nachgebildete Antworten getestet). Die übrigen Joomla-Erweiterungen bleiben ein Link zur Store-Seite.
 
 ### Programmfenster, Start und Deinstallation
 - **Was:** Das Fenster öffnet mittig, lässt sich in der Größe ändern und wird mit dem X beendet. Die Hilfe hat ein X. Der rote Knopf "Deinstallieren" steht über der Fußzeile. start.bat richtet Python selbst ein und legt eine Verknüpfung mit Symbol an. Hat start.bat Python von python.org installiert, nennt die Deinstallation den Windows-Weg zum Entfernen.
@@ -605,7 +612,7 @@ Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 - **Wie:** Vorschau je Eintrag; vorher wird der alte Wert jedes Eintrags als UPDATE-Befehl in rueckgaengig.sql gesichert und geprüft, ohne gültige Sicherung bricht die Aktion ab. Nicht angefasst werden serialisierte WordPress-Werte, Werte über 1 MB und Einträge ohne eindeutigen Treffer; der Grund steht im Ergebnis. Danach Cache leeren und neu prüfen.
 
 ### Joomla-Erweiterungen aus dem Verzeichnis: Installation nur mit geprüfter Adresse
-- **Was:** Das Programm installiert eine Joomla-Erweiterung nur, wenn der Hersteller eine öffentliche Update-Adresse (https) anbietet, die Erweiterung kostenlos ist und der Eintrag ein Stand-Datum trägt. Sonst zeigt die Karte den Link zum Verzeichnis und eine Anleitung "Von URL installieren".
+- **Was:** Das Programm installiert eine Joomla-Erweiterung nur, wenn der Hersteller eine öffentliche Update-Adresse (https) anbietet, die Erweiterung ohne Bezahlschranke nutzbar ist und der Eintrag ein Stand-Datum trägt. Sonst zeigt die Karte den Link zum Verzeichnis und eine Anleitung "Von URL installieren".
 - **Warum:** Eine nicht geprüfte Adresse soll nie unbemerkt zu einer Installation führen.
 - **Wie:** Derzeit ist nur Akeeba Backup so hinterlegt; weitere Adressen werden erst nach Prüfung aufgenommen.
 
@@ -697,10 +704,10 @@ Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 - **Warum:** Zeigt auf einen Blick, woher Scans kommen.
 - **Wie:** Offizielle RDAP-Auskunft der fünf Regional-Registries (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC), die Adresse wird über die IANA-Liste bestimmt; abgefragt wird nur das gekürzte Netz (letztes Byte unkenntlich), nie die volle IP. Ehrliche Grenzen: Das ist das Registrierungsland, nicht der genaue Standort; die Abfrage wurde im Entwicklungsumfeld nur mit nachgebildeten Antworten getestet, nicht live. Flaggen: Twemoji Country Flags (Schrift: MIT; Grafik: CC BY 4.0, Twitter/X und Mitwirkende).
 
-### Offizielle Logos, Profilname, Kosten und Sterne
-- **Was:** Im Verbindungsfenster steht neben dem CMS-Namen dessen offizielles Logo. Unter "verbunden" steht erst der Profilname, dann die Serveradresse. Installierbare Werkzeuge sind als kostenlos bzw. kostenpflichtig gekennzeichnet und, wenn WordPress.org sie liefert, mit ihrer Bewertung.
-- **Warum:** Schneller erkennbar, was du vor dir hast und ob etwas Geld kostet.
-- **Wie:** Die Logos werden zur Laufzeit von den offiziellen Servern geladen und unverändert angezeigt, nicht mitgeliefert. Quellen: extensions.joomla.org und de.wordpress.org/plugins gelten als geprüft; die Auswahl ist bewusst klein. Ehrliche Grenzen: Ob die Marken-Richtlinie von Joomla ein Logo in Programmen erlaubt, ist nicht geklärt; konkrete JED-Kosten werden nicht angezeigt; das Programm vertraut bekannten Sicherheits- und Sicherungs-Erweiterungen, fragt aber nicht jede beliebige Erweiterung bei JED ab; die Element-Kennung von Akeeba Backup für Joomla ist nicht gegen eine Installation geprüft.
+### Offizielle Logos, Profilname und Sterne
+- **Was:** Im Verbindungsfenster steht neben dem CMS-Namen dessen offizielles Logo. Unter "verbunden" steht erst der Profilname, dann die Serveradresse. Installierbare Werkzeuge zeigen, wenn WordPress.org sie liefert, ihre Bewertung.
+- **Warum:** Schneller erkennbar, was du vor dir hast.
+- **Wie:** Die Logos werden zur Laufzeit von den offiziellen Servern geladen und unverändert angezeigt, nicht mitgeliefert. Quellen: extensions.joomla.org und de.wordpress.org/plugins gelten als geprüft; die Auswahl ist bewusst klein. Ehrliche Grenzen: Ob die Marken-Richtlinie von Joomla ein Logo in Programmen erlaubt, ist nicht geklärt; konkrete JED-Angaben werden nicht angezeigt; das Programm vertraut bekannten Sicherheits- und Sicherungs-Erweiterungen, fragt aber nicht jede beliebige Erweiterung bei JED ab; die Element-Kennung von Akeeba Backup für Joomla ist nicht gegen eine Installation geprüft.
 
 ### Deinstallation in eigenem Fenster
 - **Was:** Der Knopf "Deinstallieren" sitzt unten rechts; die Deinstallation läuft in einem eigenen Fenster in Größe und Aufbau des Startfensters, die Auswahl ist lesbar.
@@ -774,7 +781,7 @@ Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 ### Sicherheits-Erweiterung installieren
 - **Was:** Fehlt auf dem Server eine Firewall oder ein Scanner, zeigt das Programm Karten mit Bild, Kurzbeschreibung und Link zur Store-Seite und bietet die Installation an.
 - **Warum:** Ohne Schutzschicht bleibt die Seite zwischen Bekanntwerden einer Lücke und dem Update angreifbar.
-- **Wie:** WordPress per WP-CLI aus wordpress.org mit Einschalten und Prüfsummenkontrolle. Joomla nur kostenlose Erweiterungen mit öffentlicher Update-Adresse (https), sonst nur Store-Link. Immer Vorschau, Bestätigung und vorherige Sicherung. Bilder werden an den Bytes geprüft (kein SVG) und nur von festen Hosts geladen.
+- **Wie:** WordPress per WP-CLI aus wordpress.org mit Einschalten und Prüfsummenkontrolle. Joomla nur offen nutzbare Erweiterungen mit öffentlicher Update-Adresse (https), sonst nur Store-Link. Immer Vorschau, Bestätigung und vorherige Sicherung. Bilder werden an den Bytes geprüft (kein SVG) und nur von festen Hosts geladen.
 
 ### Aktionskatalog in der Dokumentation
 - **Was:** Neuer Reiter "Aktionen" mit Was, Wie (die Befehle), Warum, Warnung, Rückweg, Risiko und Sicherung zu jeder Aktion; durchsuchbar, im Programm und in der HTML-Datei.
@@ -942,7 +949,7 @@ Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 - **Wie:** Der Prozentwert ist eine Schätzung nach festen Gewichten.
 
 ### Erweiterungs-Updates und Statusfenster
-- **Was:** Kostenlose Erweiterungs-Updates zum Anklicken, mit Sicherung vorher und Versionskontrolle nachher; ein Statusfenster zeigt jeden Befehl und die Antwort.
+- **Was:** Erweiterungs-Updates zum Anklicken, mit Sicherung vorher und Versionskontrolle nachher; ein Statusfenster zeigt jeden Befehl und die Antwort.
 - **Warum:** Veraltete Erweiterungen sind das häufigste Einfallstor.
 - **Wie:** Joomla-Befehl extension:install mit der Download-Adresse aus dem Update-Verzeichnis; nur gegen Testumgebungen geprüft.
 
