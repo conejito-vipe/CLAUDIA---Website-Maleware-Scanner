@@ -1,6 +1,7 @@
 {
  "files": {
-  "conejito_fw/__init__.py": "3ad4bc4656bebcd0d9eb3de508bb96f2bce6f79bf7fa4a3bfb70dce856173826",
+  ".github/workflows/release.yml": "4a8b4a563997693cd2ad3d867c65cac0b5aac6f2d3004252fb5bf9de5075d112",
+  "conejito_fw/__init__.py": "f4cf1b56d459faf0b60bebdd12fa7a4dbae5cc0dd3cb0bca98136de51e712c5c",
   "conejito_fw/app.py": "1a9729d902f418866727b12d0dfb6873e1049761213a61f60f2c138d8abab789",
   "conejito_fw/check.py": "782a2f0d7ef3a326540bb813ea23f6d2af7495b7e4ed34c22decfc97d42d5bde",
   "conejito_fw/core/crashlog.py": "cc81844edb85c63ca1ebc54770a255faf8d4a1ddc94fe4a301cc1e698468bd1d",
@@ -52,7 +53,7 @@
   "conejito_fw_setup/wizard.bmp": "83fb4e85439493e7c6015b3726c78d4d1537ac94c0d69a58ac78d552a6ed5714",
   "conejito_fw_setup/wizard_small.bmp": "13dfd2121bbb09b0634953d0e734c3d7ba24e8bc00a443a0e895eaba9ae70007"
  },
- "framework": "0.3.9",
+ "framework": "0.3.10",
  "teile": [
   "core",
   "dashboard",

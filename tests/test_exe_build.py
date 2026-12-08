@@ -277,8 +277,8 @@ class Workflow(unittest.TestCase):
             self.assertRegex(m.group(1), r"@[0-9a-f]{40}$", m.group(1))
 
     def test_release_steps(self):
-        for part in ("gh release create", "gh release upload", "--clobber", "release_body.md", "tools/release_body.py", "tools/build_exe.py",
-                     "tools/build_release.py", "--selftest", "FrozenApp=1", "needs: [package, windows, mac]"):
+        for part in ("gh release create", "gh release upload", "--clobber", "release_body.md", "release_tools.py body", "tools/build_exe.py",
+                     "tools/build_release.py", "--selftest", "needs: [package, windows, mac]"):
             self.assertIn(part, self.s, part)
 
     def test_no_license_info_in_release_files(self):

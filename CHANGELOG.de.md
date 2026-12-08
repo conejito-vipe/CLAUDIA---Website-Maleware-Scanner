@@ -2,6 +2,13 @@
 
 Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 
+## 3.1.8 (2026-12-08) - Derselbe Release-Ablauf wie bei den anderen Programmen
+
+### Installer und Release aus dem CONEJITO Framework
+- **Was:** Der Windows-Installer (installer/app.iss) und der Release-Workflow kommen jetzt wie bei den anderen Programmen aus dem CONEJITO Framework 0.3.10. Neu im Ablauf: Der fertige Installer wird still installiert, per Selbsttest geprüft und wieder deinstalliert, bevor das Release angelegt wird; die Release-Texte werden vor dem Bau geprüft.
+- **Warum:** Alle Programme sollen denselben Release-Ablauf haben; CLAUDIA hatte noch eine eigene Kopie, und der Ablauf eines Programms war unbemerkt von den anderen abgewichen.
+- **Wie:** app.toml [release], installer/app.iss bindet conejito_fw_setup/template.iss ein, release.yml wird von framework_sync erzeugt und steht in framework.lock; Wortlaut eines alten Änderungseintrags für die Textprüfung angepasst.
+
 ## 3.1.7 (2026-12-08) - Programmfarben in eigener Datei, Startbild schneller, CI unter Python 3.9 wieder grün
 
 ### Programmfarben in custom.css
@@ -690,10 +697,10 @@ Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 - **Warum:** Zeigt auf einen Blick, woher Scans kommen.
 - **Wie:** Offizielle RDAP-Auskunft der fünf Regional-Registries (ARIN, RIPE NCC, APNIC, LACNIC, AFRINIC), die Adresse wird über die IANA-Liste bestimmt; abgefragt wird nur das gekürzte Netz (letztes Byte unkenntlich), nie die volle IP. Ehrliche Grenzen: Das ist das Registrierungsland, nicht der genaue Standort; die Abfrage wurde im Entwicklungsumfeld nur mit nachgebildeten Antworten getestet, nicht live. Flaggen: Twemoji Country Flags (Schrift: MIT; Grafik: CC BY 4.0, Twitter/X und Mitwirkende).
 
-### Offizielle Logos, Profilname, Preise und Sterne
+### Offizielle Logos, Profilname, Kosten und Sterne
 - **Was:** Im Verbindungsfenster steht neben dem CMS-Namen dessen offizielles Logo. Unter "verbunden" steht erst der Profilname, dann die Serveradresse. Installierbare Werkzeuge sind als kostenlos bzw. kostenpflichtig gekennzeichnet und, wenn WordPress.org sie liefert, mit ihrer Bewertung.
 - **Warum:** Schneller erkennbar, was du vor dir hast und ob etwas Geld kostet.
-- **Wie:** Die Logos werden zur Laufzeit von den offiziellen Servern geladen und unverändert angezeigt, nicht mitgeliefert. Quellen: extensions.joomla.org und de.wordpress.org/plugins gelten als geprüft; die Auswahl ist bewusst klein. Ehrliche Grenzen: Ob die Marken-Richtlinie von Joomla ein Logo in Programmen erlaubt, ist nicht geklärt; konkrete JED-Preise werden nicht angezeigt; das Programm vertraut bekannten Sicherheits- und Sicherungs-Erweiterungen, fragt aber nicht jede beliebige Erweiterung bei JED ab; die Element-Kennung von Akeeba Backup für Joomla ist nicht gegen eine Installation geprüft.
+- **Wie:** Die Logos werden zur Laufzeit von den offiziellen Servern geladen und unverändert angezeigt, nicht mitgeliefert. Quellen: extensions.joomla.org und de.wordpress.org/plugins gelten als geprüft; die Auswahl ist bewusst klein. Ehrliche Grenzen: Ob die Marken-Richtlinie von Joomla ein Logo in Programmen erlaubt, ist nicht geklärt; konkrete JED-Kosten werden nicht angezeigt; das Programm vertraut bekannten Sicherheits- und Sicherungs-Erweiterungen, fragt aber nicht jede beliebige Erweiterung bei JED ab; die Element-Kennung von Akeeba Backup für Joomla ist nicht gegen eine Installation geprüft.
 
 ### Deinstallation in eigenem Fenster
 - **Was:** Der Knopf "Deinstallieren" sitzt unten rechts; die Deinstallation läuft in einem eigenen Fenster in Größe und Aufbau des Startfensters, die Auswahl ist lesbar.

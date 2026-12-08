@@ -1,13 +1,16 @@
 name: Release
-# Nur auf Knopfdruck (Actions > Release > Run workflow). Baut alles und legt direkt den GitHub-Release an:
-#   - CLAUDIA_v<Version>.zip            Paket der Python-Fassung (die Aktualisierung im Programm lädt genau diese Datei)
-#   - CLAUDIA-Setup-<Version>.exe       Windows-Installer, einzelne Datei, ohne Python
-#   - CLAUDIA_v<Version>_Windows.zip    Windows, tragbarer Ordner mit CLAUDIA.exe
-#   - CLAUDIA_v<Version>_Mac.zip        Mac-Programm CLAUDIA.app (Apple Silicon), ohne Python
-#   - SHA256SUMS.txt                    Prüfsummen aller Dateien (plus Zeile "SHA-256: ..." im Text für die Aktualisierung im Programm)
-# Der Text des Releases ist RELEASE_NOTES.md (Englisch, Deutsch als Block zum Umschalten). Das Tag v<Version> kommt aus claudia/__init__.py.
-# Das Repository ist öffentlich: die Rechner kosten kein Freikontingent. Die Tests laufen vorher (Linux).
-# Ohne Häkchen entsteht ein normales, sofort öffentliches Release.
+# CONEJITO Framework - Release-Vorlage (aus CLAUDIA). framework_sync kopiert sie nach .github/workflows/release.yml und setzt APP und PKG
+# aus app.toml ein. Ablauf siehe release/ABLAUF.md: Claude legt den Entwurf an (workflow_dispatch mit draft=true), der Nutzer veröffentlicht.
+# Erwartet im Programm: tools/build_release.py <dist> (Paket <APP>_v<Version>.zip, RELEASE_NOTES.md), tools/build_exe.py <dist-exe>,
+# installer/app.iss (bindet conejito_fw_setup/template.iss ein), tests/ mit unittest oder pytest ([release] tests).
+# Alle Programme laufen auch auf dem Mac: Mac-Job, ad hoc Signatur, Installationstest (Windows) sind immer dabei.
+# Das Programm liefert nur seine Bau-Befehle (app.toml [release]):
+#   build_cmd = "<befehl>"          ersetzt die Bau-Befehle durch <befehl> package|exe|installer (dist, dist-exe, installer/Output)
+#   mac_steps = ["<befehl>", ...]   ersetzt den Mac-Bau-Schritt (danach muss dist-exe/_work/dist/<APP>.app existieren)
+#   pre_build = ["<befehl>", ...]   Vorbereitung vor dem Bau (Windows und Mac), z. B. Symbole erzeugen
+#   windows_checks / mac_checks = ["<befehl>", ...]   weitere Prüfungen nach dem Selbsttest (z. B. Werkzeuge einrichten)
+#   pre_tests = ["<befehl>", ...]   Vorbereitung der Tests (z. B. Systembibliotheken, pip install -e), test_cmd = "<befehl>"   eigener Testbefehl
+# Das Mac-ZIP legt die Vorlage selbst an (dist-exe/<APP>_v<Version>_Mac.zip); der Bau-Befehl braucht nur die .app zu bauen.
 on:
   workflow_dispatch:
     inputs:
@@ -24,6 +27,10 @@ concurrency:
   cancel-in-progress: false
 permissions:
   contents: read
+env:
+  APP: "CLAUDIA"
+  PKG: "claudia"
+  DEPS: '"paramiko>=3.4" "cryptography>=41" "pywebview>=5.0" "pillow>=10"'
 
 jobs:
   tests:
@@ -33,11 +40,15 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade pip pillow "cryptography>=41" hypothesis
+      - run: python -m pip install --upgrade pip pillow hypothesis ${{ env.DEPS }}
+      - name: Vorbereitung Tests 1
+        run: |
+          python -m pip uninstall -y paramiko pywebview
       - name: Tests (Linux, alle)
         working-directory: tests
-        env: { PYTHONPATH: "fake_paramiko:..", CLAUDIA_SITE_PAUSE: "0" }
-        run: python -W ignore -m unittest discover -s . -p "test_*.py"
+        env: { PYTHONPATH: "fake_paramiko:..", PYTHONDONTWRITEBYTECODE: "1" }
+        run: |
+          CLAUDIA_SITE_PAUSE=0 python -W ignore -m unittest discover -s . -p "test_*.py"
 
   package:
     needs: tests
@@ -50,17 +61,20 @@ jobs:
         with:
           python-version: "3.12"
       - id: v
-        run: echo "version=$(python -c 'from claudia import __version__; print(__version__)')" >> "$GITHUB_OUTPUT"
+        env: { PYTHONPATH: "fake_paramiko:.." }
+        run: echo "version=$(python -c 'from ${{ env.PKG }} import __version__; print(__version__)')" >> "$GITHUB_OUTPUT"
       - name: Paket bauen (CHANGELOG, RELEASE_NOTES, Prüfsummen, ZIP)
         run: |
           mkdir -p dist
           python tools/build_release.py dist
-          test -f "dist/CLAUDIA_v${{ steps.v.outputs.version }}.zip"
+          test -f "dist/${APP}_v${{ steps.v.outputs.version }}.zip"
+          python conejito_fw_release/release_tools.py check RELEASE_NOTES.md CHANGELOG.md
+          python -c "import sys; from conejito_fw.core import projekt; p=projekt.check_repo('.'); print(*p, sep='\\n'); sys.exit(1 if p else 0)"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: package
           path: |
-            dist/CLAUDIA_v*.zip
+            dist/${{ env.APP }}_v*.zip
             RELEASE_NOTES.md
           if-no-files-found: error
 
@@ -72,27 +86,47 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade pip "pyinstaller>=6.10" "paramiko>=3.4" "cryptography>=41" "pywebview>=5.0" "pillow>=10"
+      - run: python -m pip install --upgrade pip "pyinstaller>=6.10" ${{ env.DEPS }}
       - name: Programmdatei bauen (PyInstaller)
         run: python tools/build_exe.py dist-exe
       - name: Selbsttest der gebauten Programmdatei
         run: |
-          $env:CLAUDIA_SELFTEST_OUT = "$PWD\selftest.txt"
-          $p = Start-Process -FilePath "dist-exe\_work\dist\CLAUDIA\CLAUDIA.exe" -ArgumentList "--selftest" -Wait -PassThru
+          Set-Item -Path "env:${env:APP}_SELFTEST_OUT" -Value "$PWD\selftest.txt"
+          $p = Start-Process -FilePath "dist-exe\_work\dist\${env:APP}\${env:APP}.exe" -ArgumentList "--selftest" -Wait -PassThru
           Get-Content selftest.txt
           if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Code $($p.ExitCode))" }
       - name: Installer bauen (Inno Setup, einzelne Datei)
         run: |
           choco install innosetup -y --no-progress
-          $v = python -c "from claudia import __version__; print(__version__)"
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" "/DFrozenApp=1" installer\claudia.iss
-          if (-not (Test-Path "installer\Output\CLAUDIA-Setup-$v.exe")) { throw "Installer fehlt" }
+          $v = python -c "from ${{ env.PKG }} import __version__; print(__version__)"
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\app.iss
+          if (-not (Test-Path "installer\Output\${env:APP}-Setup-$v.exe")) { throw "Installer fehlt" }
+      - name: Installer ausprobieren (still installieren, Selbsttest, deinstallieren)
+        run: |
+          $exe = Get-ChildItem "installer\Output\${env:APP}-Setup-*.exe" | Select-Object -First 1
+          $dir = Join-Path $env:RUNNER_TEMP "installiert"
+          $p = Start-Process -FilePath $exe.FullName -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART", "/DIR=$dir", "/LOG=$PWD\setup-log.txt" -PassThru
+          if (-not $p.WaitForExit(300000)) { $p.Kill(); throw "Installation dauert zu lange" }
+          if ($p.ExitCode -ne 0) { throw "Installation fehlgeschlagen (Code $($p.ExitCode))" }
+          Start-Sleep -Seconds 3
+          Get-Process -Name $env:APP -ErrorAction SilentlyContinue | Stop-Process -Force
+          if (-not (Test-Path "$dir\$($env:APP).exe")) { throw "Programmdatei fehlt nach der Installation" }
+          Set-Item -Path "env:${env:APP}_SELFTEST_OUT" -Value "$PWD\selftest-installiert.txt"
+          $t = Start-Process -FilePath "$dir\$($env:APP).exe" -ArgumentList "--selftest" -PassThru
+          if (-not $t.WaitForExit(300000)) { $t.Kill(); throw "Selbsttest des installierten Programms hängt" }
+          if (Test-Path selftest-installiert.txt) { Get-Content selftest-installiert.txt }
+          if ($t.ExitCode -ne 0) { throw "Selbsttest des installierten Programms fehlgeschlagen (Code $($t.ExitCode))" }
+          $u = Start-Process -FilePath "$dir\unins000.exe" -ArgumentList "/VERYSILENT", "/SUPPRESSMSGBOXES", "/NORESTART" -PassThru
+          if (-not $u.WaitForExit(300000)) { $u.Kill(); throw "Deinstallation dauert zu lange" }
+          Start-Sleep -Seconds 3
+          if ($u.ExitCode -ne 0) { throw "Deinstallation fehlgeschlagen (Code $($u.ExitCode))" }
+          if (Test-Path "$dir\$($env:APP).exe") { throw "Programmdatei blieb nach der Deinstallation übrig" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
           path: |
-            dist-exe/CLAUDIA_v*_Windows.zip
-            installer/Output/CLAUDIA-Setup-*.exe
+            dist-exe/${{ env.APP }}_v*_Windows.zip
+            installer/Output/${{ env.APP }}-Setup-*.exe
           if-no-files-found: error
 
   mac:
@@ -103,17 +137,31 @@ jobs:
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade pip "pyinstaller>=6.10" "paramiko>=3.4" "cryptography>=41" "pywebview>=5.0"
+      - run: python -m pip install --upgrade pip "pyinstaller>=6.10" ${{ env.DEPS }}
       - name: Mac-Programm bauen (PyInstaller)
         run: python tools/build_exe.py dist-exe
+      - name: Version eintragen und ad hoc signieren (Apple-Chips starten nur signierte Programme)
+        run: |
+          APPDIR="dist-exe/_work/dist/${APP}.app"
+          v=$(python -c "from ${{ env.PKG }} import __version__; print(__version__)")
+          plutil -replace CFBundleShortVersionString -string "$v" "$APPDIR/Contents/Info.plist"
+          plutil -replace CFBundleVersion -string "$v" "$APPDIR/Contents/Info.plist"
+          codesign --force --deep --sign - "$APPDIR"
+          codesign --verify --deep --strict "$APPDIR"
       - name: Selbsttest der gebauten Programmdatei
         run: |
-          CLAUDIA_SELFTEST_OUT="$PWD/selftest.txt" dist-exe/_work/dist/CLAUDIA.app/Contents/MacOS/CLAUDIA --selftest || { cat selftest.txt; exit 1; }
+          env "${APP}_SELFTEST_OUT=$PWD/selftest.txt" "dist-exe/_work/dist/${APP}.app/Contents/MacOS/${APP}" --selftest || { cat selftest.txt; exit 1; }
           cat selftest.txt
+      - name: Mac-ZIP anlegen (immer neu, damit die signierte App darin liegt)
+        run: |
+          v=$(python -c "from ${{ env.PKG }} import __version__; print(__version__)")
+          zip="dist-exe/${APP}_v${v}_Mac.zip"
+          rm -f "$zip"
+          ditto -c -k --keepParent "dist-exe/_work/dist/${APP}.app" "$zip"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mac
-          path: dist-exe/CLAUDIA_v*_Mac.zip
+          path: dist-exe/${{ env.APP }}_v*_Mac.zip
           if-no-files-found: error
 
   release:
@@ -137,9 +185,9 @@ jobs:
       - name: Dateien sammeln, Prüfsummen und Release-Text erzeugen
         run: |
           mkdir -p files
-          find artifacts -type f \( -name 'CLAUDIA_v*.zip' -o -name 'CLAUDIA-Setup-*.exe' \) -exec cp {} files/ \;
+          find artifacts -type f \( -name "${APP}_v*.zip" -o -name "${APP}-Setup-*.exe" \) -exec cp {} files/ \;
           cp artifacts/package/RELEASE_NOTES.md RELEASE_NOTES.md
-          python tools/release_body.py files --notes RELEASE_NOTES.md --out release_body.md
+          python conejito_fw_release/release_tools.py body files "$APP" "$VERSION" RELEASE_NOTES.md > release_body.md
           ls -l files
           cat files/SHA256SUMS.txt
       - name: Release anlegen (oder Dateien eines vorhandenen Tags ersetzen)
@@ -151,7 +199,8 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             echo "Release $tag besteht schon: Dateien werden ersetzt, Text wird aktualisiert."
             gh release upload "$tag" files/* --clobber
-            gh release edit "$tag" --title "CLAUDIA ${VERSION}" --notes-file release_body.md
+            gh release edit "$tag" --title "${APP} ${VERSION}" --notes-file release_body.md
+            if [ "$DRAFT" = "true" ]; then gh release edit "$tag" --draft; else gh release edit "$tag" --draft=false; fi
           else
-            gh release create "$tag" files/* --target "$GITHUB_SHA" --title "CLAUDIA ${VERSION}" --notes-file release_body.md "${flags[@]}"
+            gh release create "$tag" files/* --target "$GITHUB_SHA" --title "${APP} ${VERSION}" --notes-file release_body.md "${flags[@]}"
           fi

@@ -9,24 +9,27 @@ def rd(*p):
     return open(os.path.join(ROOT, *p), encoding="utf-8").read()
 
 
+def iss():
+    """Das Inno-Skript, wie der Compiler es sieht: app.iss mit der eingebundenen Framework-Vorlage, {#AppShortName} ersetzt."""
+    return (rd("installer", "app.iss") + "\n" + rd("conejito_fw_setup", "template.iss")).replace("{#AppShortName}", "CLAUDIA")
+
+
 class InstallerTests(unittest.TestCase):
     def test_iss_per_user(self):
-        s = rd("installer", "claudia.iss")
+        s = iss()
         self.assertIn("PrivilegesRequired=lowest", s)
-        self.assertIn(r"{localappdata}\Programs\{#AppShortName}", s)
-        self.assertIn("AppVersion \"%s\"" % __version__, s)
+        self.assertIn(r"{localappdata}\Programs\CLAUDIA", s)
+        self.assertIn('#define AppShortName "CLAUDIA"', s)
         self.assertIn("conejito-vipe", s)
 
     def test_iss_code_compiles_in_principle(self):
         """Der Inno-Compiler läuft nur im Windows-Build; typische Fehler hier schon abfangen."""
-        s = rd("installer", "claudia.iss")
+        s = iss()
         code = s.split("[Code]")[1]
         # StringChange und Delete verändern ihr erstes Argument: es muss eine Variable sein, kein Aufruf
         for fn in ("StringChange", "Delete"):
             for m in re.finditer(fn + r"\(\s*([^,]+),", code):
                 self.assertRegex(m.group(1).strip(), r"^[A-Za-z_]\w*$", "%s braucht eine Variable: %s" % (fn, m.group(0)))
-        # LoadStringFromFile liefert AnsiString; vor der Weiterverarbeitung in String wandeln
-        self.assertIn("String(Raw)", code)
         # Die Seite mit Logo und SmartScreen-Hinweis muss erhalten bleiben
         self.assertIn("procedure InitializeWizard;", code)
         self.assertIn("hinweis_smartscreen.bmp", code)
@@ -44,13 +47,13 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(d[struct.unpack("<I", d[10:14])[0] + 3], 0)        # Ecke durchsichtig
 
     def test_iss_keeps_user_data(self):
-        s = rd("installer", "claudia.iss")
-        inst = s.split("[InstallDelete]")[1].split("[Files]")[0]
-        inst = re.sub(r"#ifdef FrozenApp.*?#endif", "", inst, flags=re.S)          # nur beim Wechsel auf die einzelne Programmdatei wird die alte .venv entfernt
+        s = iss()
+        tpl = rd("conejito_fw_setup", "template.iss").replace("{#AppShortName}", "CLAUDIA")       # die Regeln der Vorlage; app.iss ergänzt nur den Wechsel von der Python-Fassung
+        inst = tpl.split("\n[InstallDelete]")[1].split("\n[UninstallDelete]")[0]
         self.assertNotIn(".venv\"", inst)
         self.assertNotIn("{userappdata}", inst)
         # Windows-Deinstallation wie im Programm: lokale Daten immer, persönliche nur nach Rückfrage (Nein vorbelegt), still nie
-        un = s.split("[UninstallDelete]")[1].split("[CustomMessages]")[0]
+        un = tpl.split("\n[UninstallDelete]")[1].split("\n[CustomMessages]")[0]
         self.assertIn('Name: "{localappdata}\\CLAUDIA"', un)
         for line in un.splitlines():
             if "{userappdata}" in line:
@@ -65,7 +68,7 @@ class InstallerTests(unittest.TestCase):
     def test_workflow_manual(self):
         s = rd(".github", "workflows", "release.yml")
         self.assertIn("workflow_dispatch", s)
-        self.assertIn("claudia.iss", s)
+        self.assertIn("installer\\app.iss", s)
         self.assertFalse(os.path.exists(os.path.join(ROOT, ".github", "workflows", "build-windows.yml")))        # ersetzt durch release.yml
 
     def test_mac_script(self):

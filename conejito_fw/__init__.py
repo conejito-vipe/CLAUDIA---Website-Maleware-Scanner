@@ -7,4 +7,4 @@ Angaben (AppInfo) und enthält keinen Programmnamen.
 
 Eingebunden wird das Framework mit tools/framework_sync.py: Es kopiert eine feste Version unverändert in das Programm (Ordner conejito_fw/)
 und schreibt framework.lock mit den Prüfsummen. Änderungen am Framework passieren nur hier, nie in den Kopien."""
-__version__ = "0.3.9"
+__version__ = "0.3.10"

@@ -2,7 +2,7 @@
 name = "CLAUDIA"
 slug = "claudia"
 package = "claudia"
-version = "3.1.7"
+version = "3.1.8"
 repo = "conejito-vipe/CLAUDIA---Website-Maleware-Scanner"
 accent = "#0b6e7f"
 env_prefix = "CLAUDIA"
@@ -11,10 +11,10 @@ resources = ["web/index.html", "web/app.js", "web/app.css", "web/custom.css"]
 personal_files = ["profile.json", "bekannte_server.json", "einstellungen.json"]
 
 [release]
-deps = ["paramiko>=3.4", "cryptography>=41", "pywebview>=5.0"]
+deps = ["paramiko>=3.4", "cryptography>=41", "pywebview>=5.0", "pillow>=10"]
 testpath = "fake_paramiko:.."
-# CLAUDIA hat noch die eigene release.yml (ohne Installationstest); Umstellung auf die Framework-Vorlage steht aus
-workflow = false
+pre_tests = ["python -m pip uninstall -y paramiko pywebview"]
+test_cmd = "CLAUDIA_SITE_PAUSE=0 python -W ignore -m unittest discover -s . -p \"test_*.py\""
 
 [website]
 url = "https://conejito-claudia.pages.dev/"
