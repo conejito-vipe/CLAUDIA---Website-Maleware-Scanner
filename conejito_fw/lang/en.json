@@ -13,6 +13,7 @@
 "Zurück": "Back",
 "Lade die Dokumentation …": "Loading the documentation …",
 "Zeilen Python-Code.": "lines of Python code.",
+"Zeilen Python-Code": "lines of Python code",
 "Ausgaben vergleichen": "Compare editions",
 "Preis": "Price",
 "kostenlos": "free",
@@ -39,6 +40,16 @@
 "Das Fenster ist eventuell minimiert oder auf einem anderen Bildschirm.": "The window may be minimized or on another screen.",
 "%s läuft bereits.": "%s is already running.",
 "Neueste Version herunterladen": "Download the latest version",
-"Projekte": "Projects"
+"Projekte": "Projects",
+"Support-Paket wird erstellt …": "Creating support package …",
+"Support-Paket: Vorschau": "Support package: preview",
+"Lies den Text kurz durch. Er enthält keine Passwörter, keine Server- oder Zugangsdaten. Gespeichert wird erst, wenn du einen Ort wählst.": "Read the text briefly. It contains no passwords and no server or access data. Nothing is saved until you choose a location.",
+"Speichern unter …": "Save as …",
+"Abbrechen": "Cancel",
+"Gespeichert:": "Saved:",
+"Hänge die Datei an dein GitHub-Issue.": "Attach the file to your GitHub issue.",
+"Nicht gespeichert (abgebrochen).": "Not saved (cancelled).",
+"Die Datei konnte nicht gespeichert werden.": "The file could not be saved.",
+"Nicht möglich.": "Not possible."
 }
 }

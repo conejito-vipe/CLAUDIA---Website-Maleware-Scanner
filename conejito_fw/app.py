@@ -33,7 +33,8 @@ class AppInfo:
     author_url: str = "https://github.com/conejito-vipe"
     repo: str = ""                                # owner/repo für Update-Suche und Release
     accent: str = "#f2a900"                       # Akzentfarbe (Titelleiste, Knöpfe, Fortschritt)
-    footer: str = "vibecoded for humans not systems with Claude (Anthropic) by"
+    footer: str = "vibecoded for humans not systems by"          # vor dem Namen des Autors
+    footer_after: str = "with Claude (Anthropic)"                 # hinter dem Namen des Autors
     env_prefix: str = ""                          # Präfix der Umgebungsvariablen für Tests, z. B. "CLAUDIA" -> CLAUDIA_HOME
     languages: List[str] = field(default_factory=lambda: ["de", "en"])
     resources: List[str] = field(default_factory=list)       # Dateien, die der Selbsttest im Paket erwartet (relativ zum Paket)
