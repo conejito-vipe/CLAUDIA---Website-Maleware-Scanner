@@ -71,6 +71,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: package
+          retention-days: 1                      # nur Übergabe zwischen den Jobs; die Dateien liegen danach im Release
           path: |
             dist/${{ env.APP }}_v*.zip
             RELEASE_NOTES.md
@@ -122,6 +123,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: windows
+          retention-days: 1                      # nur Übergabe zwischen den Jobs; die Dateien liegen danach im Release
           path: |
             dist-exe/${{ env.APP }}_v*_Windows.zip
             installer/Output/${{ env.APP }}-Setup-*.exe
@@ -160,6 +162,7 @@ jobs:
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: mac
+          retention-days: 1                      # nur Übergabe zwischen den Jobs; die Dateien liegen danach im Release
           path: dist-exe/${{ env.APP }}_v*_Mac.zip
           if-no-files-found: error
 

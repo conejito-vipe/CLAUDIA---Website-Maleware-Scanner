@@ -3,18 +3,28 @@
 ;   #define AppShortName "NAME"      #define AppGuid "GUID ohne Klammern"      #define AppExe "NAME.exe"      #define AppIcon "..\paket\assets\logo.ico"
 ; und bindet die Vorlage ein:  #include "..\conejito_fw_setup\template.iss"  (framework_sync kopiert setup/ nach conejito_fw_setup/).
 ; Seiten: Lizenz (DE/EN), SmartScreen-Hinweis mit Bild, Ziel, Bereit (ohne Bildlaufleisten), Fertig. Texte bündig zur Überschrift.
-; Deinstallation wie im Programm: lokale Daten immer, persönliche (%APPDATA%\<Name>) nur nach Rückfrage, still nie.
+; Deinstallation wie im Programm: lokale Daten immer, persönliche Daten (PersonalDir) nur nach Rückfrage, still nie.
 ; Bilder: wizard.bmp, wizard_small.bmp (32 Bit mit Alpha), hinweis_smartscreen.bmp erzeugt tools/make_installer_art.py aus dem Logo.
 ; Update: alte Programmdateien (_internal) werden zuerst entfernt, ein laufendes Programm wird geschlossen, nach stiller Aktualisierung
 ; (Update im Programm) startet das Programm wieder. Das ist der beste Stand aus CLAUDIA und CLAUDIOS, er gilt für alle Programme.
 ; Optional im Programm-app.iss VOR dem Include: AppFullName (langer Name, Standard = AppShortName), LicenseDe (deutsche Lizenzdatei, Standard
-; ..\LIZENZ.txt), AppSrcDir (Ordner der gebauten Dateien, Standard ..\dist-exe\_work\dist\<Name>). Weitere Dateien oder Löschregeln: eigene
+; ..\LIZENZ.txt), AppSrcDir (Ordner der gebauten Dateien, Standard ..\dist-exe\_work\dist\<Name>), PersonalDir (persönlicher Ordner für die
+; Rückfrage), KeepAuditLog (1 = Scan-Protokoll logs\audit.jsonl bleibt erhalten). Weitere Dateien oder Löschregeln: eigene
 ; Abschnitte (Files, InstallDelete, UninstallDelete, ...) VOR dem Include in der app.iss (Inno erlaubt jeden Abschnitt mehrfach; die Vorlage
 ; endet mit dem Code-Abschnitt, alles dahinter würde als Programmcode gelesen). In Kommentaren nie Abschnittsnamen in eckigen Klammern
 ; schreiben: Tests der Programme suchen die Abschnitte im Text.
 
 #ifndef AppVersion
   #define AppVersion "0.0.0"
+#endif
+; Persönlicher Ordner (Einstellungen, Verbindungen): wird nur nach Rückfrage entfernt. Standard = %APPDATA%\<Name> (CLAUDIA).
+#ifndef PersonalDir
+  #define PersonalDir "{userappdata}\" + AppShortName
+#endif
+; 1 = Protokoll behalten: logs\audit.jsonl (Tageslimits, Missbrauchsschutz) bleibt bei jeder Deinstallation erhalten; der Ordner
+; tools und cache werden entfernt, andere Protokolle auch. Standard 0 = ganzer lokaler Ordner entfernen (CLAUDIA).
+#ifndef KeepAuditLog
+  #define KeepAuditLog 0
 #endif
 #ifndef AuthorName
   #define AuthorName "conejito-vipe"
@@ -93,8 +103,13 @@ Type: filesandordirs; Name: "{app}\_internal"
 
 [UninstallDelete]
 ; Dasselbe wie die Deinstallation im Programm: Protokolle, Zwischenspeicher und Sperrdatei (nur dieser PC, neu erzeugbar) immer;
-; Einstellungen, Verbindungen und Server-Fingerabdrücke (%APPDATA%\{#AppShortName}) nur nach Rückfrage (CurUninstallStepChanged); Berichte in Dokumente nie.
+; persönliche Daten (PersonalDir) nur nach Rückfrage (CurUninstallStepChanged); Berichte in Dokumente nie.
+#if KeepAuditLog
+Type: filesandordirs; Name: "{localappdata}\{#AppShortName}\tools"
+Type: filesandordirs; Name: "{localappdata}\{#AppShortName}\cache"
+#else
 Type: filesandordirs; Name: "{localappdata}\{#AppShortName}"
+#endif
 Type: filesandordirs; Name: "{userappdata}\{#AppShortName}\cache"
 Type: filesandordirs; Name: "{userappdata}\{#AppShortName}\protokoll"
 Type: files; Name: "{userappdata}\{#AppShortName}\launcher.log"
@@ -112,8 +127,8 @@ german.SameAsk={#AppShortName} %1 ist bereits installiert.%nSoll sie neu install
 english.SameAsk={#AppShortName} %1 is already installed.%nReinstall (repair) it? Your data is kept.
 german.OlderAsk=Es ist bereits eine NEUERE Version (%1) installiert als diese (%2).%nTrotzdem auf %2 zurückstellen? Deine Daten bleiben erhalten.
 english.OlderAsk=A NEWER version (%1) is already installed than this one (%2).%nDowngrade to %2 anyway? Your data is kept.
-german.PersonalAsk=Sollen auch deine Einstellungen, gespeicherten Verbindungen (ohne Passwörter) und Server-Fingerabdrücke entfernt werden?%n%nOrdner: %1%n%nNein behält sie für eine spätere Installation. Deine Berichte im Ordner Dokumente bleiben in jedem Fall erhalten.
-english.PersonalAsk=Also remove your settings, saved connections (without passwords) and server fingerprints?%n%nFolder: %1%n%nNo keeps them for a later installation. Your reports in the Documents folder are kept in any case.
+german.PersonalAsk=Sollen auch deine Einstellungen und gespeicherten Daten (zum Beispiel Verbindungen oder Verlauf) entfernt werden?%n%nOrdner: %1%n%nNein behält sie für eine spätere Installation. Deine Berichte im Ordner Dokumente bleiben in jedem Fall erhalten.
+english.PersonalAsk=Also remove your settings and saved data (for example connections or history)?%n%nFolder: %1%n%nNo keeps them for a later installation. Your reports in the Documents folder are kept in any case.
 
 [Code]
 const
@@ -206,11 +221,29 @@ begin
   Result := MsgBox(Msg, mbConfirmation, MB_YESNO) = IDYES;
 end;
 
+procedure RemoveLogsExceptAudit(Dir: String);
+{ Protokolle löschen, logs\audit.jsonl (Tageslimits) bleibt: sonst setzt eine Neuinstallation die Limits zurück. }
+var FindRec: TFindRec;
+begin
+  if not FindFirst(Dir + '\*', FindRec) then Exit;
+  try
+    repeat
+      if (FindRec.Name <> '.') and (FindRec.Name <> '..') then begin
+        if (FindRec.Attributes and FILE_ATTRIBUTE_DIRECTORY) <> 0 then DelTree(Dir + '\' + FindRec.Name, True, True, True)
+        else if LowerCase(FindRec.Name) <> 'audit.jsonl' then DeleteFile(Dir + '\' + FindRec.Name);
+      end;
+    until not FindNext(FindRec);
+  finally
+    FindClose(FindRec);
+  end;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var Dir: String;
 begin
   if CurUninstallStep <> usPostUninstall then Exit;
-  Dir := ExpandConstant('{userappdata}\{#AppShortName}');
+  if {#KeepAuditLog} then RemoveLogsExceptAudit(ExpandConstant('{localappdata}\{#AppShortName}\logs'));
+  Dir := ExpandConstant('{#PersonalDir}');
   if not DirExists(Dir) then Exit;
   if UninstallSilent then Exit;                    { still (auch aus dem Programm heraus): persönliche Daten bleiben, das Programm hat selbst gefragt }
   if MsgBox(FmtMessage(CustomMessage('PersonalAsk'), [Dir]), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
