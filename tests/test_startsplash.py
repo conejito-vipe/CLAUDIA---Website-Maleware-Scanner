@@ -40,7 +40,9 @@ class NeverBreaksStart(unittest.TestCase):
             from conejito_fw.ui_splash import render
         except ImportError:
             self.skipTest("Pillow fehlt")
-        render.check_theme(startsplash.theme())                     # alle Farben vom Projekt, keine aus dem Framework
+        t = startsplash.theme()
+        render.check_theme(t)                                       # alle Farben aus der custom.css von CLAUDIA
+        self.assertEqual((t["splash_bg"], t["accent"]), ("#FFFFFF", "#E96413"))      # Weiß mit Logo-Orange
         self.assertTrue(os.path.isfile(startsplash.logo_path()))
 
     def test_failure_never_raises(self):
@@ -52,7 +54,8 @@ class NeverBreaksStart(unittest.TestCase):
 
     def test_not_windows_gives_none(self):
         from conejito_fw import ui_splash
-        with mock.patch.object(startsplash, "wanted", return_value=True), mock.patch.object(sys, "platform", "linux"):
+        with mock.patch.object(startsplash, "wanted", return_value=True), mock.patch.object(sys, "platform", "linux"), \
+                mock.patch.object(startsplash, "theme", return_value={}):
             self.assertIsNone(startsplash.start())
         self.assertIn("Windows", ui_splash.reason())
 

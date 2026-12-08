@@ -45,8 +45,7 @@ def pyinstaller_args(workdir: str, staged: str) -> List[str]:
     sep = os.pathsep
     args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--name", NAME, "--onedir",
             "--distpath", os.path.join(workdir, "dist"), "--workpath", os.path.join(workdir, "build"), "--specpath", workdir,
-            "--add-data", "%s%sclaudia" % (staged, sep), "--collect-submodules", "claudia",
-            "--add-data", "%s%s." % (os.path.join(ROOT, "app.toml"), sep)]          # Farben des Startbilds (app.toml [theme])
+            "--add-data", "%s%sclaudia" % (staged, sep), "--collect-submodules", "claudia"]
     if sys.platform != "linux":
         args.append("--windowed")                                   # ohne Konsolenfenster
     for h in HIDDEN:

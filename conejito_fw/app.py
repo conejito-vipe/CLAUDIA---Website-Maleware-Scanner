@@ -87,7 +87,7 @@ def _mini_toml(text: str) -> Dict[str, Any]:                     # pragma: no co
     out: Dict[str, Any] = {}
     cur = out
     for ln in text.splitlines():
-        q = ln.rfind('"')
+        q = max(ln.rfind('"'), ln.rfind("'"))
         cut = ln.find("#", q + 1 if q >= 0 else 0)                # Kommentar erst hinter dem letzten Anführungszeichen (Farben wie "#ffffff")
         ln = (ln[:cut] if cut >= 0 else ln).strip()
         if not ln:
@@ -96,7 +96,11 @@ def _mini_toml(text: str) -> Dict[str, Any]:                     # pragma: no co
             cur = out.setdefault(ln[1:-1].strip(), {})
             continue
         k, _, v = ln.partition("=")
-        cur[k.strip()] = json.loads(v.strip())
+        v = v.strip()
+        if len(v) >= 2 and v[0] == v[-1] == "'":                  # Literal-String ('...'): ohne Escapes, wie in TOML
+            cur[k.strip()] = v[1:-1]
+        else:
+            cur[k.strip()] = json.loads(v)
     return out
 
 

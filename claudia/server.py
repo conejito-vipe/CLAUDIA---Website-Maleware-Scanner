@@ -37,6 +37,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 WEB = os.path.join(HERE, "web")
 COOKIE = "claudia"
 STATIC = {"/app.css": ("app.css", "text/css; charset=utf-8"),
+          "/custom.css": ("custom.css", "text/css; charset=utf-8"),
           "/docs.css": ("docs.css", "text/css; charset=utf-8"),
           "/app.js": ("app.js", "application/javascript; charset=utf-8"),
           "/docs.js": ("docs.js", "application/javascript; charset=utf-8"),

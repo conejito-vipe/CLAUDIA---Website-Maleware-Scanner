@@ -43,7 +43,7 @@ def modules() -> List[Dict[str, Any]]:
             if f.endswith(".py") and f != "__init__.py" and not f.startswith("_"):
                 p = os.path.join(d, f)
                 out.append({"datei": base + "/" + f, "zeilen": count_lines(p), "zweck": first_doc_line(p)})
-    for f in ("app.js", "docs.js", "app.css", "index.html"):
+    for f in ("app.js", "docs.js", "app.css", "custom.css", "index.html"):
         out.append({"datei": "claudia/web/" + f, "zeilen": count_lines(os.path.join(ROOT, "claudia", "web", f))})
     return out
 

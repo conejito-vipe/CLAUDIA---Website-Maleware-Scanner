@@ -2,6 +2,18 @@
 
 Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 
+## 3.1.7 (2026-12-08) - Programmfarben in eigener Datei, Startbild schneller, CI unter Python 3.9 wieder grün
+
+### Programmfarben in custom.css
+- **Was:** Alle Farben der Oberfläche (ältere Palette, dunkle Systemeinstellung, Design "Leitstand Blau" dunkel und hell) und die Farben des Startbilds stehen jetzt in claudia/web/custom.css, die nach app.css geladen wird. Reihenfolge und Selektoren sind unverändert; ein Vergleich im Browser zeigt in allen sechs Fällen (System hell/dunkel, Design Standard/hell/dunkel) dieselben Farben wie vorher.
+- **Warum:** Die Programmfarben bestimmt das Programm selbst, das CONEJITO Framework bringt nur Vorgaben (Code-Fenster, Markierung, Schließen-Rot) mit.
+- **Wie:** custom.css, index.html, server.py (STATIC), Selbsttest (RESOURCES), startsplash.theme() liest custom.css; app.toml ohne [theme].
+
+### Startbild schneller, Framework 0.3.9
+- **Was:** Das Startbild zeichnet Schatten, Karte und Logo nur noch einmal (0,8 statt 22 ms je Bild bei 150 % Skalierung) und bremst den Start nicht mehr. Der einfache toml-Leser des Frameworks versteht jetzt app.toml auch unter Python 3.9.
+- **Warum:** Die CI unter Python 3.9 war rot (der toml-Leser scheiterte an einem Literal-String in app.toml).
+- **Wie:** Framework 0.3.9 per framework_sync (ui_splash.render: Zwischenspeicher, theme_from_css; app.py: Literal-Strings).
+
 ## 3.1.6 (2026-12-08) - Startbild wieder im gewohnten Stil
 
 ### Startbild der exe im Microsoft-365-Stil

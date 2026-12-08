@@ -10,7 +10,7 @@
 
 #define AppShortName "CLAUDIA"
 #ifndef AppVersion
-  #define AppVersion "3.1.6"
+  #define AppVersion "3.1.7"
 #endif
 #define AuthorName "conejito-vipe"
 

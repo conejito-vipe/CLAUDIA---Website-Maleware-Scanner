@@ -1,0 +1,36 @@
+/* custom.css - Programmfarben (je Programm eigene Datei, wird NACH fw.css geladen).
+   Vorlage aus dem CONEJITO Framework: die Werte sind nur ein Startpunkt und werden an Logo und Programm angepasst.
+   Startbild (ui_splash): --splash-bg, --splash-ink, --splash-muted, --splash-groove, --accent, --accent-ink, --close-hover. */
+:root {
+  --splash-bg: #FFFFFF; --splash-ink: #1B2A33; --splash-muted: #6B7B86; --splash-groove: #E8E8E8; --close-hover: #E81123;
+  --bg: #e7edf0;
+  --panel: #ffffff;
+  --sunk: #f1f5f7;
+  --ink: #11212e;
+  --muted: #536576;
+  --line: #cdd8de;
+  --accent: #0b6e7f;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcf0f3;
+  --ok: #2b8a58;       --ok-soft: #dff2e7;       --ok-ink: #17623a;
+  --info: #3a6db0;     --info-soft: #e1ebf8;     --info-ink: #264f86;
+  --warn: #d28a00;     --warn-soft: #fbefd2;     --warn-ink: #7d5200;
+  --crit: #c53a2b;     --crit-soft: #fbe2de;     --crit-ink: #8f2418;
+  --skip: #8896a3;     --skip-soft: #e9eef1;     --skip-ink: #4e5d6a;
+  --code-bg: #fff3f1;  --code-head: #fbdcd7;     --code-ink: #a3231a;      --code-line: #efb9b1;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0e1920; --panel: #162630; --sunk: #1c2f3b; --ink: #e5edf2; --muted: #9bacb9; --line: #2b3f4c;
+    --accent: #4cc3d4; --accent-ink: #062a31; --accent-soft: #15383f;
+    --ok: #4fb581; --ok-soft: #173627; --ok-ink: #8fdcb2;
+    --info: #78a6e6; --info-soft: #1b2e48; --info-ink: #a9c9f2;
+    --warn: #e6a526; --warn-soft: #3b2e10; --warn-ink: #f0c363;
+    --crit: #ee6a5b; --crit-soft: #44201c; --crit-ink: #f7a39a;
+    --skip: #78899a; --skip-soft: #223440; --skip-ink: #a7b6c2;
+    --code-bg: #2b1613; --code-head: #3b1d19; --code-ink: #ff9d92; --code-line: #5a2b25;
+    color-scheme: dark;
+  }
+}
+

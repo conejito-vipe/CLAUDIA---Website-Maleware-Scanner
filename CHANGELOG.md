@@ -2,6 +2,18 @@
 
 Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 
+## 3.1.7 (2026-12-08) - Program colors in their own file, faster start screen, CI green again on Python 3.9
+
+### Program colors in custom.css
+- **What:** All interface colors (older palette, dark system setting, design "Control Room Blue" dark and light) and the start screen colors now live in claudia/web/custom.css, loaded after app.css. Order and selectors are unchanged; a browser comparison shows the same colors as before in all six cases (system light/dark, design default/light/dark).
+- **Why:** The program decides its own colors; the CONEJITO Framework only brings defaults (code window, highlight, close red).
+- **How:** custom.css, index.html, server.py (STATIC), self-test (RESOURCES), startsplash.theme() reads custom.css; app.toml without [theme].
+
+### Faster start screen, Framework 0.3.9
+- **What:** The start screen draws shadow, card and logo only once (0.8 instead of 22 ms per frame at 150 % scaling) and no longer slows down the start. The framework's simple toml reader now reads app.toml on Python 3.9 as well.
+- **Why:** CI on Python 3.9 was red (the toml reader failed on a literal string in app.toml).
+- **How:** Framework 0.3.9 via framework_sync (ui_splash.render: cache, theme_from_css; app.py: literal strings).
+
 ## 3.1.6 (2026-12-08) - Start screen back in the familiar style
 
 ### Start screen of the exe in Microsoft 365 style

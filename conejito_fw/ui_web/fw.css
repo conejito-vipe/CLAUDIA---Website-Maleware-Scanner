@@ -1,42 +1,16 @@
-/* CONEJITO Framework - gemeinsame Gestaltung (aus CLAUDIA app.css): Farben hell/dunkel, Titelleiste des rahmenlosen Fensters mit Ziehgriffen,
-   Knöpfe, Dialograhmen, Statusleiste mit Fußzeile, Hilfe-Ansicht, Toast. Die Akzentfarbe setzt das Programm über --accent (app.toml: accent). */
-:root {
-  --bg: #e7edf0;
-  --panel: #ffffff;
-  --sunk: #f1f5f7;
-  --ink: #11212e;
-  --muted: #536576;
-  --line: #cdd8de;
-  --accent: #0b6e7f;
-  --accent-ink: #ffffff;
-  --accent-soft: #dcf0f3;
-  --ok: #2b8a58;       --ok-soft: #dff2e7;       --ok-ink: #17623a;
-  --info: #3a6db0;     --info-soft: #e1ebf8;     --info-ink: #264f86;
-  --warn: #d28a00;     --warn-soft: #fbefd2;     --warn-ink: #7d5200;
-  --crit: #c53a2b;     --crit-soft: #fbe2de;     --crit-ink: #8f2418;
-  --skip: #8896a3;     --skip-soft: #e9eef1;     --skip-ink: #4e5d6a;
-  --code-bg: #fff3f1;  --code-head: #fbdcd7;     --code-ink: #a3231a;      --code-line: #efb9b1;
+/* CONEJITO Framework - gemeinsame Gestaltung (aus CLAUDIA app.css): Titelleiste des rahmenlosen Fensters mit Ziehgriffen,
+   Knöpfe, Dialograhmen, Statusleiste mit Fußzeile, Hilfe-Ansicht, Toast.
+   Farben: Die Programmfarben (hell/dunkel, Akzent, Schwere) legt jedes Programm in seiner custom.css fest, die NACH fw.css geladen wird.
+   Vorlage mit allen Variablen: conejito_fw_setup/custom.css.template (ui_web/theme.py: REQUIRED). Vorgaben im Framework gibt es nur
+   für docs.css (Code-Fenster, Markierung, Schließen-Rot) und die Qt-Bausteine. */
+:root {                    /* keine Farben: Maße und Schriften (Farben siehe custom.css des Programms) */
   --radius: 14px;
   --radius-s: 8px;
   --head: "Twemoji Country Flags", Bahnschrift, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
   --body: "Twemoji Country Flags", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
   --mono: "Twemoji Country Flags", "Cascadia Mono", Consolas, "DejaVu Sans Mono", monospace;
 }
-
 :root[data-theme="dark"] { color-scheme: dark; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e1920; --panel: #162630; --sunk: #1c2f3b; --ink: #e5edf2; --muted: #9bacb9; --line: #2b3f4c;
-    --accent: #4cc3d4; --accent-ink: #062a31; --accent-soft: #15383f;
-    --ok: #4fb581; --ok-soft: #173627; --ok-ink: #8fdcb2;
-    --info: #78a6e6; --info-soft: #1b2e48; --info-ink: #a9c9f2;
-    --warn: #e6a526; --warn-soft: #3b2e10; --warn-ink: #f0c363;
-    --crit: #ee6a5b; --crit-soft: #44201c; --crit-ink: #f7a39a;
-    --skip: #78899a; --skip-soft: #223440; --skip-ink: #a7b6c2;
-    --code-bg: #2b1613; --code-head: #3b1d19; --code-ink: #ff9d92; --code-line: #5a2b25;
-    color-scheme: dark;
-  }
-}
 
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
@@ -44,7 +18,7 @@ body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 var(-
 /* Titelleiste (nur im Programmfenster ohne Systemrahmen; fw.js schaltet sie ein) */
 .titlebar { position: fixed; top: 0; left: 0; right: 0; height: 40px; z-index: 30; display: flex; align-items: center; background: var(--bg); padding-left: 14px; user-select: none; }
 .titlebar[hidden] { display: none; }
-.tb-chip { color: var(--chip, #e96413); padding: 0 4px; font-size: 13px; font-weight: 800; letter-spacing: .08em; }
+.tb-chip { color: var(--chip, var(--accent)); padding: 0 4px; font-size: 13px; font-weight: 800; letter-spacing: .08em; }
 .tb-ver { color: var(--muted); font-size: 12px; margin-left: 8px; font-weight: 500; }
 html:not(.has-titlebar) .tb-ver { display: none; }
 .tb-space { flex: 1; align-self: stretch; }

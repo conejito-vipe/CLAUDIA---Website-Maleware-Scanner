@@ -1,0 +1,11 @@
+# Gitleaks (CI-Job "secrets"): Standardregeln plus Ausnahmen für absichtlich falsche Testwerte.
+# Ausgenommen werden nur genau diese Zeichenketten, nicht ganze Dateien: echte Geheimnisse in denselben Dateien würden weiter gemeldet.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Absichtlich falsche Werte in Tests"
+regexes = [
+  '''GEHEIM-DB-PASSWORT-4711''',          # tests/test_joomla_api_exposure.py: Passwort, das im Bericht geschwärzt sein muss
+  '''AIzaSy-GEHEIMER-SCHLUESSEL-123''',   # tests/test_php_config.py: Safe-Browsing-Schlüssel, der nie ausgegeben werden darf
+]

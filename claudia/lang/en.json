@@ -8172,6 +8172,7 @@
 "Neben dem Programmordner kann nicht geschrieben werden (%s).": "Cannot write next to the program folder (%s).",
 "Prüfsumme stimmt, bereite die neue Fassung vor": "Checksum matches, preparing the new version",
 "Schlägt das Einspielen fehl, bleibt die bisherige Fassung erhalten.": "If installing fails, the previous version is kept.",
-"Unzulässiger Pfad.": "Invalid path."
+"Unzulässiger Pfad.": "Invalid path.",
+"Startbildschirm nicht möglich (%s:": "Start screen not possible (%s:"
 }
 }

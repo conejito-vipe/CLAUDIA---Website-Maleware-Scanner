@@ -2,8 +2,8 @@
 Schatten, gezeichnet mit Pillow, gezeigt als Layered Window in einem eigenen Faden). Kein tkinter mehr: In 3.1.4 gaben fremde Fäden
 Tcl-Objekte des alten Startbilds frei und CLAUDIA stürzte beim Verbinden ab (0x80000003).
 
-Farben kommen aus app.toml [theme] (Projekt), nicht aus dem Framework. Erscheint sofort beim Start, bleibt mindestens MIN_SECONDS sichtbar,
-bis das Programmfenster geladen ist. Ein Fehler hier stört den Start nie: ohne Pillow, ohne app.toml oder ohne Farben gibt es einfach keinen
+Farben kommen aus claudia/web/custom.css (Programmfarben), nicht aus dem Framework. Erscheint sofort beim Start, bleibt mindestens MIN_SECONDS sichtbar,
+bis das Programmfenster geladen ist. Ein Fehler hier stört den Start nie: ohne Pillow, ohne custom.css oder ohne Farben gibt es einfach keinen
 Startbildschirm, der Grund steht im Programmprotokoll."""
 from __future__ import annotations
 
@@ -17,14 +17,14 @@ MAX_SECONDS = 90.0         # Notausstieg im Framework-Baustein (SplashWindow.max
 _current: Optional[Any] = None
 
 
-def _base() -> str:
-    """Ordner mit app.toml: in der exe der entpackte Ordner (sys._MEIPASS), sonst der Hauptordner des Programms."""
-    return getattr(sys, "_MEIPASS", os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+CUSTOM_CSS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web", "custom.css")
 
 
 def theme() -> Dict[str, str]:
-    from conejito_fw import app as fwapp
-    return dict(fwapp.load(os.path.join(_base(), "app.toml")).theme)
+    """Farben des Startbilds aus der custom.css von CLAUDIA (--splash-*, --splash-accent)."""
+    from conejito_fw.ui_splash import render
+    with open(CUSTOM_CSS, encoding="utf-8") as fh:
+        return render.theme_from_css(fh.read())
 
 
 def logo_path() -> str:

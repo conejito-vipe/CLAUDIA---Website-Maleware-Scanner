@@ -4,8 +4,12 @@ Aussehen wie conejito_fw/ui_qt/splash.py: Karte mit abgerundeten Ecken und weich
 Logo in der Mitte, schlanker Ladebalken, Statuszeile mit Prozentzahl. Das Bild hat einen Alphakanal (Schatten halbtransparent) und wird unter
 Windows als Layered Window gezeigt (conejito_fw/ui_splash/win.py).
 
-Farben: Das Framework legt KEINE Farben fest. Sie kommen immer aus dem Projekt (app.toml, Tabelle [theme]) bzw. aus dem Logo. Fehlt ein
-Eintrag, wirft render() ThemeError, damit kein Programm still mit fremden Farben startet."""
+Farben: Das Framework legt die Programmfarben nicht fest. Sie kommen aus der custom.css des Programms (theme_from_css: --splash-bg,
+--splash-ink, --splash-muted, --splash-groove, --splash-accent oder --accent, --splash-accent-ink oder --accent-ink, --close-hover) oder aus
+app.toml [theme]. Fehlt ein Eintrag, wirft render() ThemeError, damit kein Programm still mit fremden Farben startet.
+
+Schnell: Schatten, Karte, Chip, Logo und Schaltflächen werden je (Farben, Name, Logo, Maßstab, Hover) nur einmal gezeichnet; pro Bild kommen
+nur Ladebalken und Statuszeile dazu."""
 from __future__ import annotations
 
 import os
@@ -27,6 +31,21 @@ CAPTION = (46, 32)                      # Minimieren / Schließen
 
 class ThemeError(ValueError):
     pass
+
+
+def theme_from_css(text: str) -> Dict[str, str]:
+    """Startbild-Farben aus einer custom.css (erster Wert je Variable)."""
+    found: Dict[str, str] = {}
+    for k, v in re.findall(r"--([a-z0-9-]+)\s*:\s*(#[0-9A-Fa-f]{6})\b", re.sub(r"/\*.*?\*/", "", text, flags=re.S)):
+        found.setdefault(k, v)
+    out = {}
+    for key in KEYS:
+        css = key.replace("_", "-")
+        alt = "splash-" + css if key in ("accent", "accent_ink") else ""
+        val = found.get(alt) or found.get(css)
+        if val:
+            out[key] = val
+    return out
 
 
 def check_theme(theme: Dict[str, Any]) -> Dict[str, Tuple[int, int, int]]:
@@ -97,6 +116,44 @@ def render(theme: Dict[str, Any], name: str, logo_path: str, pct: Optional[float
     c = check_theme(theme)
     s = scale
     W, H = size(s)
+    key = (tuple(sorted(c.items())), name, logo_path, round(s, 3), hover)
+    base = _static_cache.get(key)
+    if base is None:
+        base = _static(c, name, logo_path, s, hover)
+        if len(_static_cache) > 8:
+            _static_cache.clear()
+        _static_cache[key] = base
+    img = base.copy()
+    d = ImageDraw.Draw(img)
+    sh = int(SHADOW * s)
+    cx0, cx1, cy1 = sh, sh + int(CARD_W * s), sh + int(CARD_H * s)
+    f_txt = _font(int(12 * s * 1.1))
+    bar_y = cy1 - int(12 * s) - int(18 * s) - int(8 * s) - int(6 * s)
+    bx0, bx1, bh = cx0 + int(16 * s), cx1 - int(16 * s), max(2, int(6 * s))
+    d.rounded_rectangle((bx0, bar_y, bx1, bar_y + bh), bh // 2, fill=c["splash_groove"] + (255,))
+    if pct is None:
+        seg = (bx1 - bx0) * 0.25
+        a = bx0 + (bx1 - bx0 + seg) * (phase % 1.0) - seg
+        sx0, sx1 = max(bx0, a), min(bx1, a + seg)
+    else:
+        sx0, sx1 = bx0, bx0 + (bx1 - bx0) * max(0.0, min(100.0, pct)) / 100.0
+    if sx1 - sx0 >= bh:
+        d.rounded_rectangle((sx0, bar_y, sx1, bar_y + bh), bh // 2, fill=c["accent"] + (255,))
+    ty = bar_y + bh + int(8 * s)
+    ptxt = "" if pct is None else "%d %%" % int(pct)
+    pw = d.textlength(ptxt, font=f_txt)
+    d.text((bx0, ty), _elide(d, status, f_txt, int(bx1 - bx0 - pw - 16 * s)), font=f_txt, fill=c["splash_muted"] + (255,))
+    if ptxt:
+        d.text((bx1 - pw, ty), ptxt, font=f_txt, fill=c["splash_muted"] + (255,))
+    return img
+
+
+_static_cache: Dict[Any, Image.Image] = {}
+
+
+def _static(c: Dict[str, Tuple[int, int, int]], name: str, logo_path: str, s: float, hover: str) -> Image.Image:
+    """Alles, was sich zwischen zwei Bildern nicht ändert (Schatten, Karte, Chip, Schaltflächen, Logo)."""
+    W, H = size(s)
     sh, r = int(SHADOW * s), max(2, int(RADIUS * s))
     cx0, cy0, cx1, cy1 = sh, sh, sh + int(CARD_W * s), sh + int(CARD_H * s)
 
@@ -110,7 +167,7 @@ def render(theme: Dict[str, Any], name: str, logo_path: str, pct: Optional[float
     d = ImageDraw.Draw(card)
     d.rounded_rectangle((cx0, cy0, cx1, cy1), r, fill=c["splash_bg"] + (255,))
 
-    f_chip, f_cap, f_txt = _font(int(12 * s * 1.1), True), _font(int(13 * s * 1.1)), _font(int(12 * s * 1.1))
+    f_chip, f_cap = _font(int(12 * s * 1.1), True), _font(int(13 * s * 1.1))
     tw = d.textlength(name, font=f_chip)                                  # Chip mit dem Namen
     px, py = int(10 * s), int(3 * s)
     asc, desc = f_chip.getmetrics()
@@ -139,24 +196,6 @@ def render(theme: Dict[str, Any], name: str, logo_path: str, pct: Optional[float
         lx = (cx0 + cx1 - lg.width) // 2
         ly = top_area + (bar_y - top_area - lg.height) // 2
         card.alpha_composite(lg, (lx, ly))
-
-    bx0, bx1, bh = cx0 + int(16 * s), cx1 - int(16 * s), max(2, int(6 * s))
-    d.rounded_rectangle((bx0, bar_y, bx1, bar_y + bh), bh // 2, fill=c["splash_groove"] + (255,))
-    if pct is None:
-        seg = (bx1 - bx0) * 0.25
-        a = bx0 + (bx1 - bx0 + seg) * (phase % 1.0) - seg
-        sx0, sx1 = max(bx0, a), min(bx1, a + seg)
-    else:
-        sx0, sx1 = bx0, bx0 + (bx1 - bx0) * max(0.0, min(100.0, pct)) / 100.0
-    if sx1 - sx0 >= bh:
-        d.rounded_rectangle((sx0, bar_y, sx1, bar_y + bh), bh // 2, fill=c["accent"] + (255,))
-
-    ty = bar_y + bh + int(8 * s)
-    ptxt = "" if pct is None else "%d %%" % int(pct)
-    pw = d.textlength(ptxt, font=f_txt)
-    d.text((bx0, ty), _elide(d, status, f_txt, int(bx1 - bx0 - pw - 16 * s)), font=f_txt, fill=c["splash_muted"] + (255,))
-    if ptxt:
-        d.text((bx1 - pw, ty), ptxt, font=f_txt, fill=c["splash_muted"] + (255,))
 
     img.alpha_composite(card)
     return img

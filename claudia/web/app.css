@@ -7,21 +7,6 @@
   unicode-range: U+1F1E6-1F1FF, U+1F3F4, U+E0062-E0063, U+E0065, U+E0067, U+E006C, U+E006E, U+E0073-E0074, U+E0077, U+E007F; }
 
 :root {
-  --bg: #e7edf0;
-  --panel: #ffffff;
-  --sunk: #f1f5f7;
-  --ink: #11212e;
-  --muted: #536576;
-  --line: #cdd8de;
-  --accent: #0b6e7f;
-  --accent-ink: #ffffff;
-  --accent-soft: #dcf0f3;
-  --ok: #2b8a58;       --ok-soft: #dff2e7;       --ok-ink: #17623a;
-  --info: #3a6db0;     --info-soft: #e1ebf8;     --info-ink: #264f86;
-  --warn: #d28a00;     --warn-soft: #fbefd2;     --warn-ink: #7d5200;
-  --crit: #c53a2b;     --crit-soft: #fbe2de;     --crit-ink: #8f2418;
-  --skip: #8896a3;     --skip-soft: #e9eef1;     --skip-ink: #4e5d6a;
-  --code-bg: #fff3f1;  --code-head: #fbdcd7;     --code-ink: #a3231a;      --code-line: #efb9b1;
   --radius: 14px;
   --radius-s: 8px;
   --head: "Twemoji Country Flags", Bahnschrift, "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
@@ -30,19 +15,6 @@
 }
 
 :root[data-theme="dark"] { color-scheme: dark; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0e1920; --panel: #162630; --sunk: #1c2f3b; --ink: #e5edf2; --muted: #9bacb9; --line: #2b3f4c;
-    --accent: #4cc3d4; --accent-ink: #062a31; --accent-soft: #15383f;
-    --ok: #4fb581; --ok-soft: #173627; --ok-ink: #8fdcb2;
-    --info: #78a6e6; --info-soft: #1b2e48; --info-ink: #a9c9f2;
-    --warn: #e6a526; --warn-soft: #3b2e10; --warn-ink: #f0c363;
-    --crit: #ee6a5b; --crit-soft: #44201c; --crit-ink: #f7a39a;
-    --skip: #78899a; --skip-soft: #223440; --skip-ink: #a7b6c2;
-    --code-bg: #2b1613; --code-head: #3b1d19; --code-ink: #ff9d92; --code-line: #5a2b25;
-    color-scheme: dark;
-  }
-}
 
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -557,24 +529,10 @@ details.cw > summary:focus-visible { outline: 3px solid #9fe3b3; outline-offset:
 
 /* ---------- Design 3.1: Leitstand Blau (Vorlage B1). Seitenleiste mit Icons und Text, Kopfzeile mit Sprache, Hilfe und Verbindung, schlanke Fußleiste. Dunkel ist der Standard. */
 :root {
-  --bg: #0f1b28; --panel: #15263a; --sunk: #112031; --log: #0b1520; --ink: #e3edf7; --muted: #a6bbcf; --line: #254058; --track: #254058;
-  --accent: #4aa3ff; --accent-ink: #06182b; --accent-soft: #14304d;
-  --side: #0a121b; --side-ink: #e3edf7; --side-muted: #aebfce; --side-line: #254058; --side-on: rgba(255,255,255,.10); --side-accent: #4aa3ff;
-  --ok: #7bd88f; --crit: #ff8a80; --warn: #ffc566; --info: #7fb8ff;
-  /* Hinweis-Kästen im dunklen Design: dunkler Grund, heller Text (sonst greifen die hellen Werte und der Text ist kaum lesbar) */
-  --ok-soft: #15301f; --ok-ink: #aef0bf; --info-soft: #14304d; --info-ink: #c4defd; --warn-soft: #33280f; --warn-ink: #ffdc9a;
-  --crit-soft: #3d1c1a; --crit-ink: #ffc0b8; --skip-soft: #1b2d3e; --skip-ink: #b9c9d6;
-  --code-bg: #2b1613; --code-head: #3b1d19; --code-ink: #ff9d92; --code-line: #5a2b25;
   --foot-h: 32px; --side-w: 150px; --sbw: 0px; color-scheme: dark;
 }
 :root[data-theme="light"] {
-  --bg: #edf2f7; --panel: #ffffff; --sunk: #f3f6fa; --log: #f7f9fb; --ink: #14212e; --muted: #475b70; --line: #cbd7e3; --track: #d5dfe9;
-  --accent: #1f6fd1; --accent-ink: #ffffff; --accent-soft: #dce9f9;
-  --ok-soft: #dff2e7; --ok-ink: #17623a; --info-soft: #e1ebf8; --info-ink: #264f86; --warn-soft: #fbefd2; --warn-ink: #7d5200;
-  --crit-soft: #fbe2de; --crit-ink: #8f2418; --skip-soft: #e9eef1; --skip-ink: #4e5d6a;
-  --code-bg: #fff3f1; --code-head: #fbdcd7; --code-ink: #a3231a; --code-line: #efb9b1;
-  --side: #1d2b3a; --side-ink: #e3edf7; --side-muted: #c9d6e3; --side-line: #2c4258; --side-on: rgba(255,255,255,.16); --side-accent: #9cc7ff;
-  --ok: #1f7a3d; --crit: #b3261e; --warn: #8a5a00; --info: #1f5fa8; color-scheme: light;
+  color-scheme: light;
 }
 html, body { height: auto; }
 body { background: var(--bg); color: var(--ink); }

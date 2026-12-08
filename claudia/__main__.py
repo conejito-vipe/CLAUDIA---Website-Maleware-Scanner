@@ -19,7 +19,7 @@ from .server import make_server
 from . import window
 
 
-RESOURCES = ("web/index.html", "web/app.js", "lang/de.json", "lang/en.json", "docs/handbuch.de.txt", "docs/handbuch.en.txt", "docs/technik.de.txt",
+RESOURCES = ("web/index.html", "web/app.js", "web/custom.css", "lang/de.json", "lang/en.json", "docs/handbuch.de.txt", "docs/handbuch.en.txt", "docs/technik.de.txt",
              "docs/aenderungen.en.txt", "advisories.json", "icons.json", "loc.json", "security_tools.json", "backup_tools.json", "known_tools.json", "assets/claudia.ico")
 
 
