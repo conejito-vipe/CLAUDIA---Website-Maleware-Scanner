@@ -176,7 +176,12 @@ class Errors(Env):
 
     def test_selftest_problem_is_reported(self):
         root = make_root()
-        os.environ["PYTHONPATH"] = ""          # paramiko nicht auffindbar -> Selbsttest meldet FEHLT
+        block = tempfile.mkdtemp(prefix="claudia_noparamiko_")   # paramiko sicher nicht ladbar, egal was im Python installiert ist
+        self.addCleanup(shutil.rmtree, block, True)
+        os.makedirs(os.path.join(block, "paramiko"))
+        with open(os.path.join(block, "paramiko", "__init__.py"), "w") as fh:
+            fh.write("raise ImportError('paramiko fehlt (Test)')\n")
+        os.environ["PYTHONPATH"] = block        # -> Selbsttest meldet FEHLT
         with self.assertRaises(launcher.LaunchError) as cm:
             launcher.Launcher(root, RecUi(), log_file=self.log).run()
         self.assertIn("Selbsttest", cm.exception.title)
