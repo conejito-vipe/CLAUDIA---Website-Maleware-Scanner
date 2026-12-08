@@ -59,6 +59,7 @@ jobs:
         with:
           python-version: "3.12"
       - id: v
+        env: { PYTHONPATH: "__TESTPATH__" }
         run: echo "version=$(python -c 'from ${{ env.PKG }} import __version__; print(__version__)')" >> "$GITHUB_OUTPUT"
       - name: Paket bauen (CHANGELOG, RELEASE_NOTES, Prüfsummen, ZIP)
         run: |
@@ -198,6 +199,7 @@ jobs:
             echo "Release $tag besteht schon: Dateien werden ersetzt, Text wird aktualisiert."
             gh release upload "$tag" files/* --clobber
             gh release edit "$tag" --title "${APP} ${VERSION}" --notes-file release_body.md
+            if [ "$DRAFT" = "true" ]; then gh release edit "$tag" --draft; else gh release edit "$tag" --draft=false; fi
           else
             gh release create "$tag" files/* --target "$GITHUB_SHA" --title "${APP} ${VERSION}" --notes-file release_body.md "${flags[@]}"
           fi

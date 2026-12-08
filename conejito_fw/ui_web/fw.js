@@ -205,6 +205,65 @@ function showLoc(n) {
   box.hidden = false;
 }
 
+/* ------------------------------------------------------------------ Support-Paket: Vorschau, "Speichern unter ...", sofortige Rückmeldung
+   fwSupport(box) liefert { create, show }. box = Element, in dem Rückmeldung und Vorschau erscheinen (direkt unter dem Knopf); create ist der Klick-Handler des Knopfes.
+   Zuverlässig: Rückmeldung sofort beim Klick, Fehler sichtbar, Vorschau bleibt bei jedem Neuzeichnen erhalten (show() erneut aufrufen), und das Fenster-Programm
+   (pywebview) wird beim allerersten Klick bis zu 3 s abgewartet. Server: POST /api/support-package {save:false} -> {text}; {save:true} -> {file} (Browser-Modus). */
+function fwSupport(box) {
+  const st = { sp: null };
+  const T = tr;
+  function show() {
+    const sp = st.sp, el = typeof box === "function" ? box() : box;
+    if (!el) return;
+    if (!sp) { el.replaceChildren(); return; }
+    if (sp.busy) { el.replaceChildren(h("div", { class: "fw-busy", role: "status" }, T("Support-Paket wird erstellt …"))); return; }
+    if (sp.error) { el.replaceChildren(h("div", { class: "fw-note fw-err", role: "alert" }, sp.error)); return; }
+    el.replaceChildren(h("div", { class: "fw-support" },
+      h("h3", {}, T("Support-Paket: Vorschau")),
+      h("p", { class: "fw-small" }, T("Lies den Text kurz durch. Er enthält keine Passwörter, keine Server- oder Zugangsdaten. Gespeichert wird erst, wenn du einen Ort wählst.")),
+      h("textarea", { class: "fw-support-text", readonly: "readonly", rows: "12", text: sp.text }),
+      h("div", { class: "fw-actions" },
+        h("button", { class: "btn primary", type: "button", onclick: save }, T("Speichern unter …")),
+        h("button", { class: "btn", type: "button", onclick: () => { st.sp = null; show(); } }, T("Abbrechen"))),
+      sp.done ? h("div", { class: "fw-note " + (sp.done.ok ? "fw-ok" : "fw-warn"), role: "status" }, sp.done.text) : null));
+  }
+  async function winApi() {
+    for (let i = 0; i < 30; i++) {
+      const a = window.pywebview && window.pywebview.api;
+      if (a && a.save_support_package) return a;
+      if (!window.pywebview) return null;                      // kein Fenster-Programm (Browser-Modus): Datei im Berichte-Ordner ablegen
+      await new Promise(r => setTimeout(r, 100));
+    }
+    return null;
+  }
+  async function save() {
+    const sp = st.sp; if (!sp) return;
+    const done = (ok, text) => { sp.done = { ok, text }; show(); };
+    try {
+      const a = await winApi();
+      if (a) {
+        const p = await a.save_support_package();
+        done(!!p, p ? T("Gespeichert:") + " " + p + ". " + T("Hänge die Datei an dein GitHub-Issue.") : T("Nicht gespeichert (abgebrochen)."));
+      } else {
+        const r = await api("/api/support-package", { save: true });
+        done(true, T("Gespeichert:") + " " + r.file + ". " + T("Hänge die Datei an dein GitHub-Issue."));
+      }
+    } catch (e) { done(false, (e && (e.error || e.message)) || T("Die Datei konnte nicht gespeichert werden.")); }
+  }
+  async function create(ev) {
+    const btn = ev && ev.currentTarget;
+    if (btn) btn.disabled = true;
+    st.sp = { busy: true }; show();
+    try { const r = await api("/api/support-package", { save: false }); st.sp = { text: r.text }; }
+    catch (e) { st.sp = { error: (e && (e.error || e.message)) || T("Nicht möglich.") }; }
+    if (btn) btn.disabled = false;
+    show();
+    const el = typeof box === "function" ? box() : box;
+    if (el && el.scrollIntoView) el.scrollIntoView({ block: "center", behavior: "smooth" });
+  }
+  return { create, show };
+}
+
 /* ------------------------------------------------------------------ Lebenszeichen für den Wächter (core/instance.Watchdog) */
 function fwHeartbeat() { fetch("/api/ping?v=" + (document.hidden ? "hidden" : "visible"), { headers: { [FW.header]: "1" } }).catch(() => {}); }
 setInterval(fwHeartbeat, 5000);

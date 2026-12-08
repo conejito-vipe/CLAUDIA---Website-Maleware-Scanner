@@ -32,14 +32,22 @@
     host.replaceChildren();
     const box = el("div", { class: "docs" });
     const input = el("input", { type: "search", class: "docs-q", placeholder: L.search, "aria-label": L.search, autocomplete: "off" });
-    const head = el("div", { class: "docs-head" }, el("h2", { text: L.title + (data.version ? " - " + (data.app || "") + " " + data.version : "") }), input,
-      opts.onclose ? el("button", { type: "button", class: "docs-x", onclick: opts.onclose, title: L.close + " (Esc)", "aria-label": L.close },
-        el("span", { class: "docs-x-i", "aria-hidden": "true", text: "\u2715" }), el("span", { class: "docs-x-t", text: L.close })) : null);
+    /* Kopf wie eine Fensterleiste: Titel links, Schließen (X) ganz oben rechts in der Ecke, darunter die Suche. Kopf und Reiter bleiben beim Scrollen der Seite oben stehen. */
+    const closeBtn = opts.onclose ? el("button", { type: "button", class: "docs-x", onclick: opts.onclose, title: L.close + " (Esc)", "aria-label": L.close },
+      el("span", { class: "docs-x-i", "aria-hidden": "true", text: "\u2715" })) : null;
+    const head = el("div", { class: "docs-head" },
+      el("div", { class: "docs-titlebar" }, el("h2", { text: L.title + (data.version ? " - " + (data.app || "") + " " + data.version : "") }), closeBtn),
+      el("div", { class: "docs-searchrow" }, input));
     const tabs = el("div", { class: "docs-tabs", role: "tablist" });
     const nav = el("nav", { class: "docs-nav", "aria-label": L.handbook });
     const body = el("div", { class: "docs-body" });
-    box.append(head, tabs, el("div", { class: "docs-cols" }, nav, body));
+    const top = el("div", { class: "docs-top" }, head, tabs);
+    box.classList.toggle("docs-page", !opts.onclose);            // ohne eigenes Schließen scrollt die ganze Seite (eigenständige Dokumentation): Seitenleiste läuft mit
+    box.append(top, el("div", { class: "docs-cols" }, nav, body));
     host.append(box);
+    const fitTop = () => box.style.setProperty("--docs-top-h", top.offsetHeight + "px");
+    fitTop();
+    window.addEventListener("resize", () => { if (box.isConnected) fitTop(); });
 
     const textOf = {
       handbook: s => [s.title].concat((s.blocks || []).map(b => (b.items || [b.text]).join(" "))).join(" "),

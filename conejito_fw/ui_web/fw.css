@@ -111,3 +111,15 @@ body.fw-in-help .fw-foot-note { display: none; }
 .fw-kauf-table th, .fw-kauf-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; }
 .fw-kauf-mark { text-align: center !important; font-weight: 700; }
 .fw-kauf-price td { font-weight: 700; }
+
+/* Support-Paket (fwSupport): Rückmeldung und Vorschau direkt unter dem Knopf */
+.fw-busy { margin-top: 10px; color: var(--muted); font-size: 14px; }
+.fw-note { margin-top: 10px; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); font-size: 14px; overflow-wrap: anywhere; }
+.fw-note.fw-err { border-color: var(--crit); color: var(--crit-ink); }
+.fw-note.fw-ok { border-color: var(--ok); }
+.fw-note.fw-warn { border-color: var(--muted); }
+.fw-support { margin-top: 12px; }
+.fw-support h3 { margin: 0 0 4px; font-size: 16px; }
+.fw-small { font-size: 13px; color: var(--muted); margin: 2px 0 8px; }
+.fw-support-text { width: 100%; box-sizing: border-box; font: 12.5px/1.4 ui-monospace, Menlo, Consolas, monospace; background: var(--panel); color: var(--ink); border: 1px solid var(--line); border-radius: 10px; padding: 10px; resize: vertical; }
+.fw-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
