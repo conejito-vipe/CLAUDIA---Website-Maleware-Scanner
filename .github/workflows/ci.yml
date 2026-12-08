@@ -71,6 +71,23 @@ jobs:
         working-directory: tests
         env: { PYTHONPATH: "fake_paramiko:..", CLAUDIA_SITE_PAUSE: "0" }
         run: python -W ignore -m unittest $(tr -d '\r' < mac_tests.txt)
+  # Geheimnisse (Schlüssel, Token, Passwörter) in der ganzen Git-Historie suchen. Gitleaks wird als feste Version geladen und gegen die
+  # Prüfsummenliste desselben Releases geprüft; Funde werden im Protokoll geschwärzt (--redact). Fehlalarme: .gitleaks.toml
+  secrets:
+    runs-on: ubuntu-latest
+    env: { GITLEAKS_VERSION: "8.21.2" }
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { fetch-depth: 0 }
+      - name: Gitleaks laden und prüfen
+        run: |
+          base="https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}"
+          f="gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          curl -sSfLO "$base/$f" && curl -sSfLO "$base/gitleaks_${GITLEAKS_VERSION}_checksums.txt"
+          grep " $f\$" "gitleaks_${GITLEAKS_VERSION}_checksums.txt" | sha256sum -c -
+          tar xzf "$f" gitleaks
+      - name: Historie durchsuchen
+        run: ./gitleaks git --redact --no-banner --verbose .
   translations:
     runs-on: ubuntu-latest
     steps:
