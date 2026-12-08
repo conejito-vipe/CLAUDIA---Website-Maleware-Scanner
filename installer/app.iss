@@ -11,7 +11,6 @@
 #define AppIcon "..\claudia\assets\claudia.ico"
 #define AuthorName "conejito-vipe"
 #define AppArtDir "."
-#include "..\conejito_fw_setup\template.iss"
 
 ; Zusätzlich beim Wechsel von der Python-Fassung (start.bat, eigene .venv): alte Dateien entfernen. Nutzerdaten liegen in %APPDATA%\CLAUDIA.
 [InstallDelete]
@@ -27,3 +26,5 @@ Type: files; Name: "{app}\pruefen.bat"
 [UninstallDelete]
 Type: filesandordirs; Name: "{app}\.venv"
 Type: files; Name: "{app}\CLAUDIA.lnk"
+
+#include "..\conejito_fw_setup\template.iss"

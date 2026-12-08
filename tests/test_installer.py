@@ -25,7 +25,7 @@ class InstallerTests(unittest.TestCase):
     def test_iss_code_compiles_in_principle(self):
         """Der Inno-Compiler läuft nur im Windows-Build; typische Fehler hier schon abfangen."""
         s = iss()
-        code = s.split("[Code]")[1]
+        code = s.split("\n[Code]")[1]
         # StringChange und Delete verändern ihr erstes Argument: es muss eine Variable sein, kein Aufruf
         for fn in ("StringChange", "Delete"):
             for m in re.finditer(fn + r"\(\s*([^,]+),", code):
@@ -58,7 +58,7 @@ class InstallerTests(unittest.TestCase):
         for line in un.splitlines():
             if "{userappdata}" in line:
                 self.assertRegex(line, r"CLAUDIA\\(cache|protokoll|launcher\.log)\"")
-        code = s.split("[Code]")[1]
+        code = s.split("\n[Code]")[1]
         proc = code.split("procedure CurUninstallStepChanged")[1]
         self.assertIn("if UninstallSilent then Exit;", proc)
         self.assertIn("MB_DEFBUTTON2", proc)
