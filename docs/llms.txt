@@ -4,7 +4,7 @@
 
 CLAUDIA – Malware-Scanner für Joomla, WordPress & Shops
 
-Aktuelle Version: 3.1.8
+Aktuelle Version: 3.1.9
 
 ## Zahlen
 
