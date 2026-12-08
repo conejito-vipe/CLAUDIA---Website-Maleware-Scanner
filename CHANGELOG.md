@@ -2,6 +2,13 @@
 
 Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 
+## 3.1.6 (2026-12-08) - Start screen back in the familiar style
+
+### Start screen of the exe in Microsoft 365 style
+- **What:** The exe again shows the familiar start screen at launch: white card with rounded corners and a soft shadow, CLAUDIA chip, minimize and close, logo, orange progress bar with status and percentage. Close only hides the start screen, minimize puts it in the taskbar, and the window can be moved.
+- **Why:** The simplified start screen of 3.1.4 looked different from what users knew and, through tkinter, caused the crash when connecting.
+- **How:** Building block ui_splash from CONEJITO Framework 0.3.8 (Pillow draws, Windows layered window in its own thread, no tkinter); colors from app.toml [theme]; startsplash.py is only the connector. Framework 0.3.8 integrated (framework_sync).
+
 ## 3.1.5 (2026-12-08) - Update for the exe as well, crash after connecting fixed
 
 ### Program update in the exe and the Mac app

@@ -1,5 +1,5 @@
 """CLAUDIA - lesende Sicherheitsprüfung für Joomla- und WordPress-Seiten per SSH."""
-__version__ = "3.1.5"
+__version__ = "3.1.6"
 APP_NAME = "CLAUDIA"
 APP_TAGLINE = "CMS security, step by step"
 

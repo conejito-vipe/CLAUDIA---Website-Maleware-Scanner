@@ -2,6 +2,13 @@
 
 Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 
+## 3.1.6 (2026-12-08) - Startbild wieder im gewohnten Stil
+
+### Startbild der exe im Microsoft-365-Stil
+- **Was:** Die exe zeigt beim Start wieder das gewohnte Startbild: weiße Karte mit abgerundeten Ecken und weichem Schatten, CLAUDIA-Chip, Minimieren und Schließen, Logo, orangener Ladebalken mit Status und Prozent. Schließen blendet nur das Startbild aus, Minimieren legt es in die Taskleiste, das Fenster lässt sich verschieben.
+- **Warum:** Das vereinfachte Startbild aus 3.1.4 sah anders aus als gewohnt und war über tkinter die Ursache des Absturzes beim Verbinden.
+- **Wie:** Baustein ui_splash aus dem CONEJITO Framework 0.3.8 (Pillow zeichnet, Windows-Layered-Window in eigenem Faden, kein tkinter); Farben aus app.toml [theme]; startsplash.py ist nur noch der Anschluss. Framework 0.3.8 eingebunden (framework_sync).
+
 ## 3.1.5 (2026-12-08) - Update auch für die exe, Absturz nach dem Verbinden behoben
 
 ### Programm-Update auch in der exe und der Mac-App

@@ -26,7 +26,7 @@ sys.path.insert(0, ROOT)
 from claudia import __version__  # noqa: E402
 
 NAME = "CLAUDIA"
-HIDDEN = ["paramiko", "cryptography", "cryptography.hazmat.primitives.asymmetric.ed25519"]      # Bausteine, die PyInstaller nicht immer von selbst findet
+HIDDEN = ["paramiko", "cryptography", "cryptography.hazmat.primitives.asymmetric.ed25519", "conejito_fw.ui_splash.win", "conejito_fw.ui_splash.render", "PIL.Image"]      # Bausteine, die PyInstaller nicht immer von selbst findet
 SKIP_NAMES = {"__pycache__", ".pytest_cache"}
 
 
@@ -45,7 +45,8 @@ def pyinstaller_args(workdir: str, staged: str) -> List[str]:
     sep = os.pathsep
     args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--name", NAME, "--onedir",
             "--distpath", os.path.join(workdir, "dist"), "--workpath", os.path.join(workdir, "build"), "--specpath", workdir,
-            "--add-data", "%s%sclaudia" % (staged, sep), "--collect-submodules", "claudia"]
+            "--add-data", "%s%sclaudia" % (staged, sep), "--collect-submodules", "claudia",
+            "--add-data", "%s%s." % (os.path.join(ROOT, "app.toml"), sep)]          # Farben des Startbilds (app.toml [theme])
     if sys.platform != "linux":
         args.append("--windowed")                                   # ohne Konsolenfenster
     for h in HIDDEN:

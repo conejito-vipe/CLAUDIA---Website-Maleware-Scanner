@@ -32,35 +32,37 @@ class Wanted(unittest.TestCase):
 
 
 class NeverBreaksStart(unittest.TestCase):
-    def test_without_tkinter_no_exception_and_no_hang(self):
-        real = __import__
-
-        def no_tk(name, *a, **k):
-            if name == "tkinter" or name.startswith("tkinter."):
-                raise ImportError("kein tkinter")
-            return real(name, *a, **k)
-        s = startsplash.StartSplash()
-        t0 = time.monotonic()
-        with mock.patch("builtins.__import__", side_effect=no_tk):
-            s.start(wait=3.0)
-        self.assertLess(time.monotonic() - t0, 2.5)          # meldet sofort "fertig", wartet nicht auf ein Fenster, das es nicht gibt
-        self.assertIn("ImportError", s.failed)
-        s.done()                                             # darf nicht werfen
-
-    def test_module_functions_are_safe_without_splash(self):
+    def tearDown(self):
         startsplash._current = None
+
+    def test_theme_comes_from_app_toml(self):
+        try:
+            from conejito_fw.ui_splash import render
+        except ImportError:
+            self.skipTest("Pillow fehlt")
+        render.check_theme(startsplash.theme())                     # alle Farben vom Projekt, keine aus dem Framework
+        self.assertTrue(os.path.isfile(startsplash.logo_path()))
+
+    def test_failure_never_raises(self):
+        startsplash._current = None
+        with mock.patch.object(startsplash, "wanted", return_value=True), mock.patch.object(startsplash, "theme", side_effect=OSError("weg")):
+            self.assertIsNone(startsplash.start())
         startsplash.status("x")
         startsplash.done()
+
+    def test_not_windows_gives_none(self):
+        from conejito_fw import ui_splash
+        with mock.patch.object(startsplash, "wanted", return_value=True), mock.patch.object(sys, "platform", "linux"):
+            self.assertIsNone(startsplash.start())
+        self.assertIn("Windows", ui_splash.reason())
+
+    def test_no_tkinter_any_more(self):
+        with open(startsplash.__file__, encoding="utf-8") as fh:
+            self.assertNotIn("import tkinter", fh.read())           # Absturzursache von 3.1.4
 
     def test_min_and_max_times(self):
         self.assertGreaterEqual(startsplash.MIN_SECONDS, 2.0)       # "immer sichtbar": nie nur kurz aufblitzen
         self.assertLess(startsplash.MIN_SECONDS, startsplash.MAX_SECONDS)
-
-    def test_visible_for_counts_up(self):
-        s = startsplash.StartSplash()
-        time.sleep(0.05)
-        self.assertGreater(s.visible_for(), 0.04)
-        self.assertIsInstance(threading.current_thread(), threading.Thread)
 
 
 if __name__ == "__main__":
