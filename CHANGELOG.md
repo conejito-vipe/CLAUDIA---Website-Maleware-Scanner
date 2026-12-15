@@ -2,6 +2,13 @@
 
 Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 
+## 3.1.10 (2026-12-15) - Update installs cleanly on Windows
+
+### Update no longer leaves a broken installation
+- **What:** On Windows the update now waits until CLAUDIA.exe is released before the installer runs. The installer no longer deletes the program folder before copying the new files. If the update cannot complete, the old version starts again instead of showing a missing-DLL error.
+- **Why:** A running program locked CLAUDIA.exe; the installer then stopped and left the program folder without its Python runtime.
+- **How:** Framework 0.3.16 (setup/template.iss without the pre-install delete, conejito_fw/core/exeupdate.py waits for the lock).
+
 ## 3.1.9 (2026-12-08) - Stricter text check for release texts
 
 ### Release texts are checked before the build

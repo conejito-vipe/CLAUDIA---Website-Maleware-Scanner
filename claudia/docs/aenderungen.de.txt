@@ -1,3 +1,9 @@
+## 3.1.10 | 2026-12-15 | Update installiert sich sauber unter Windows
+### Update lässt keine kaputte Installation zurück
+Was: Unter Windows wartet das Update jetzt, bis CLAUDIA.exe freigegeben ist, bevor der Installer läuft. Der Installer löscht den Programmordner nicht mehr vor dem Kopieren der neuen Dateien. Kann das Update nicht abgeschlossen werden, startet die alte Version wieder, statt einen Fehler zur fehlenden DLL zu zeigen.
+Warum: Ein laufendes Programm hielt CLAUDIA.exe gesperrt; der Installer brach dann ab und ließ den Programmordner ohne seine Python-Laufzeit zurück.
+Wie: Framework 0.3.16 (setup/template.iss ohne das Löschen vor der Installation, conejito_fw/core/exeupdate.py wartet auf die Sperre).
+
 ## 3.1.9 | 2026-12-08 | Strengere Textprüfung für Release-Texte
 ### Release-Texte werden vor dem Bau geprüft
 Was: Die Release-Texte (Änderungsprotokoll, Release-Notes) werden vor dem Bau auf unerwünschte Angaben geprüft, in jeder Sprache und Wortform. Der Bau stoppt, wenn ein Treffer vorkommt.
