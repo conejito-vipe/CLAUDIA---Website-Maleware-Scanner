@@ -182,8 +182,16 @@ def script(plan: Dict[str, Any], pid: int, log: str) -> str:
              "set /a n+=1", "if %n% geq 120 goto cont", "timeout /t 1 /nobreak >nul", "goto wait",
              ":cont", "timeout /t 2 /nobreak >nul"]
     if k == "setup":
-        lines += ["%s /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=%s" % (_cmd_q(plan["setup"]), _cmd_q(log + ".setup")),
-                  "echo %%errorlevel%% > %s" % _cmd_q(log), "del %s >nul 2>&1" % _cmd_q(plan["setup"])]
+        # Der Installer ersetzt CLAUDIA.exe nur, wenn Windows die Datei freigibt. Deshalb wird gewartet, bis ein Verschieben
+        # (und Zurückverschieben) der Programmdatei klappt; gelingt das nicht, startet das alte Programm und der Installer läuft nicht.
+        exe_q = _cmd_q(exe)
+        lines += ["set n=0", ":lock",
+                  "move /y %s %s >nul 2>&1 && move /y %s %s >nul 2>&1 && goto free" % (exe_q, _cmd_q(exe + ".sperre"), _cmd_q(exe + ".sperre"), exe_q),
+                  "set /a n+=1", "if %n% geq 60 goto stuck", "timeout /t 1 /nobreak >nul", "goto lock",
+                  ":free", "%s /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG=%s" % (_cmd_q(plan["setup"]), _cmd_q(log + ".setup")),
+                  "echo %%errorlevel%% > %s" % _cmd_q(log), "del %s >nul 2>&1" % _cmd_q(plan["setup"]), "goto launch",
+                  ":stuck", "echo gesperrt > %s" % _cmd_q(log), "del %s >nul 2>&1" % _cmd_q(plan["setup"]),
+                  ":launch"]
     else:
         lines += ["set n=0", ":ren1",
                   "move %s %s >nul 2>&1 && goto put" % (_cmd_q(root), _cmd_q(plan["alt"])),

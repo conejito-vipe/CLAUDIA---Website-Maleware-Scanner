@@ -49,9 +49,8 @@ class InstallerTests(unittest.TestCase):
     def test_iss_keeps_user_data(self):
         s = iss()
         tpl = rd("conejito_fw_setup", "template.iss").replace("{#AppShortName}", "CLAUDIA")       # die Regeln der Vorlage; app.iss ergänzt nur den Wechsel von der Python-Fassung
-        inst = tpl.split("\n[InstallDelete]")[1].split("\n[UninstallDelete]")[0]
-        self.assertNotIn(".venv\"", inst)
-        self.assertNotIn("{userappdata}", inst)
+        inst = s.split("\n[InstallDelete]")[1].split("\n[UninstallDelete]")[0]       # CLAUDIA-eigene Löschregeln (die Vorlage löscht nichts mehr vorab)
+        self.assertNotIn("{userappdata}", inst)                              # Nutzerdaten (Einstellungen, Berichte) werden nie vorab gelöscht
         # Windows-Deinstallation wie im Programm: lokale Daten immer, persönliche nur nach Rückfrage (Nein vorbelegt), still nie
         un = tpl.split("\n[UninstallDelete]")[1].split("\n[CustomMessages]")[0]
         self.assertIn('Name: "{localappdata}\\CLAUDIA"', un)

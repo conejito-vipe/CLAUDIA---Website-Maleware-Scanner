@@ -5,8 +5,9 @@
 ; Seiten: Lizenz (DE/EN), SmartScreen-Hinweis mit Bild, Ziel, Bereit (ohne Bildlaufleisten), Fertig. Texte bündig zur Überschrift.
 ; Deinstallation wie im Programm: lokale Daten immer, persönliche Daten (PersonalDir) nur nach Rückfrage, still nie.
 ; Bilder: wizard.bmp, wizard_small.bmp (32 Bit mit Alpha), hinweis_smartscreen.bmp erzeugt tools/make_installer_art.py aus dem Logo.
-; Update: alte Programmdateien (_internal) werden zuerst entfernt, ein laufendes Programm wird geschlossen, nach stiller Aktualisierung
-; (Update im Programm) startet das Programm wieder. Das ist der beste Stand aus CLAUDIA und CLAUDIOS, er gilt für alle Programme.
+; Update: alte Dateien werden NICHT vorab gelöscht (ein Abbruch ließe sonst eine unvollständige Installation zurück, die Inno nicht
+; zurückrollen kann); Inno überschreibt sie beim Kopieren. Das laufende Programm wird vom Update-Skript vor dem Installer beendet
+; und dessen Sperre abgewartet. Nach stiller Aktualisierung (Update im Programm) startet das Programm wieder. Das ist der beste Stand aus CLAUDIA und CLAUDIOS, er gilt für alle Programme.
 ; Optional im Programm-app.iss VOR dem Include: AppFullName (langer Name, Standard = AppShortName), LicenseDe (deutsche Lizenzdatei, Standard
 ; ..\LIZENZ.txt), AppSrcDir (Ordner der gebauten Dateien, Standard ..\dist-exe\_work\dist\<Name>), PersonalDir (persönlicher Ordner für die
 ; Rückfrage), KeepAuditLog (1 = Scan-Protokoll logs\audit.jsonl bleibt erhalten). Weitere Dateien oder Löschregeln: eigene
@@ -96,10 +97,6 @@ Name: "{autodesktop}\{#AppShortName}"; Filename: "{app}\{#AppExe}"; WorkingDir: 
 [Run]
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Description: "{cm:LaunchProgram,{#AppShortName}}"; Flags: nowait postinstall skipifsilent
 Filename: "{app}\{#AppExe}"; WorkingDir: "{app}"; Check: WizardSilent; Flags: nowait
-
-[InstallDelete]
-; Programmdateien der alten Version entfernen (Reste verhindern); Einstellungen und Berichte liegen außerhalb und bleiben erhalten.
-Type: filesandordirs; Name: "{app}\_internal"
 
 [UninstallDelete]
 ; Dasselbe wie die Deinstallation im Programm: Protokolle, Zwischenspeicher und Sperrdatei (nur dieser PC, neu erzeugbar) immer;
