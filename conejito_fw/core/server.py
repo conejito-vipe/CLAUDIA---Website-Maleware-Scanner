@@ -4,6 +4,9 @@
   Sitzungs-Cookie (HttpOnly, SameSite=Strict) und leitet auf / um. Der Schlüssel steht nie in einer Seite, einer Datei oder der Ausgabe.
 - Host- und Origin-Prüfung gegen DNS-Rebinding und fremde Webseiten.
 - Jede API-Anfrage braucht Sitzung UND den Kopf X-App: 1 (den eine fremde Seite ohne CORS-Freigabe nicht setzen kann).
+- LocalServer(..., secret_header=True) (für neue Programme empfohlen): Statt "1" muss im Kopf ein zufälliges Sitzungsgeheimnis stehen. Cookies gelten
+  im Browser für alle Ports von 127.0.0.1; ein anderes lokales Programm könnte das Cookie also bekommen. Das Geheimnis kommt im Adress-Fragment
+  (#t=...), das der Browser nie an einen Server schickt; fw.js nimmt es selbst entgegen. Eigene fetch-Aufrufe des Programms müssen fwHeaders() verwenden.
 - Größengrenze für JSON-Anfragen, Zeitlimit für hängende Verbindungen, keine Ausgabe von Stacktraces an den Browser.
 - /api/ping (Lebenszeichen der Seite, ?v=hidden bei verdecktem Fenster) für den Wächter (instance.Watchdog).
 
@@ -64,7 +67,7 @@ class Handler(BaseHTTPRequestHandler):
         return ""
 
     def _api_ok(self) -> bool:
-        return self.server.session_valid(self._cookie()) and self.headers.get(HEADER) == "1"     # type: ignore[attr-defined]
+        return self.server.api_valid(self._cookie(), self.headers.get(HEADER) or "")              # type: ignore[attr-defined]
 
     # ---------------------------------------------------------------- Antworten
     def _send(self, code: int, body: bytes, ctype: str, extra: Optional[Dict[str, str]] = None) -> None:
@@ -97,7 +100,8 @@ class Handler(BaseHTTPRequestHandler):
                 sid = srv.redeem(key)                                                        # type: ignore[attr-defined]
                 if not sid:
                     return self._send(403, srv.locked_page(), "text/html; charset=utf-8")   # type: ignore[attr-defined]
-                return self._send(302, b"", "text/plain", {"Location": "/", "Set-Cookie": "%s=%s; Path=/; HttpOnly; SameSite=Strict" % (COOKIE, sid)})
+                to = "/#t=" + srv.token_of(sid) if srv.secret_header else "/"                  # type: ignore[attr-defined]
+                return self._send(302, b"", "text/plain", {"Location": to, "Set-Cookie": "%s=%s; Path=/; HttpOnly; SameSite=Strict" % (COOKIE, sid)})
             if not srv.session_valid(self._cookie()):                                       # type: ignore[attr-defined]
                 return self._send(403, srv.locked_page(), "text/html; charset=utf-8")       # type: ignore[attr-defined]
             srv.page_loaded.set()                                                            # type: ignore[attr-defined]
@@ -151,14 +155,15 @@ class LocalServer(ThreadingHTTPServer):
     allow_reuse_address = False
 
     def __init__(self, web_dir: str, port: int = 0, static: Optional[Dict[str, Tuple[str, str]]] = None,
-                 translate: Optional[Callable[[Any], Any]] = None):
+                 translate: Optional[Callable[[Any], Any]] = None, secret_header: bool = False):
         super().__init__(("127.0.0.1", port), Handler)
         self.web_dir = web_dir
         self.static = dict(static or {})                 # Weg -> (Datei im web_dir, Content-Type)
         self.routes: Dict[Tuple[str, str], Route] = {}
         self.translate = translate or (lambda o: o)
         self._keys: Dict[str, float] = {}
-        self._sessions: List[str] = []
+        self.secret_header = bool(secret_header)
+        self._sessions: Dict[str, str] = {}               # Sitzungs-Cookie -> Wert, den der Kopf X-App haben muss
         self._lock = threading.Lock()
         self.last_ping = time.monotonic()
         self.page_hidden = False
@@ -197,8 +202,18 @@ class LocalServer(ThreadingHTTPServer):
             if t is None or time.monotonic() - t > KEY_TTL:
                 return ""
             sid = secrets.token_urlsafe(24)
-            self._sessions = (self._sessions + [sid])[-4:]
+            self._sessions[sid] = secrets.token_urlsafe(24) if self.secret_header else "1"
+            for old in list(self._sessions)[:-4]:
+                del self._sessions[old]
             return sid
+
+    def token_of(self, sid: str) -> str:
+        with self._lock:
+            return self._sessions.get(sid, "")
+
+    def api_valid(self, sid: str, token: str) -> bool:
+        want = self.token_of(sid) if self.session_valid(sid) else ""
+        return bool(want) and secrets.compare_digest(want.encode("utf-8"), token.encode("utf-8", "replace"))
 
     def session_valid(self, sid: str) -> bool:
         with self._lock:

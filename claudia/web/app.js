@@ -363,8 +363,16 @@ function badge(sev, text, style) {
   return h("span", { class: "badge", "data-s": sev, style }, ic(sev), text);
 }
 
+/* Sitzungsgeheimnis: kommt einmal im Adress-Fragment (#t=...), das nie an einen Server geht, und bleibt nur in diesem Tab (an Adresse und Port gebunden). */
+const SESSION = (() => {
+  const m = /^#t=([\w-]+)$/.exec(location.hash);
+  let t = m ? m[1] : "";
+  try { if (t) sessionStorage.setItem("claudia_t", t); else t = sessionStorage.getItem("claudia_t") || ""; } catch (e) { /* ohne Speicher gilt es bis zum Neuladen */ }
+  if (m) history.replaceState(null, "", location.pathname);
+  return t;
+})();
 async function api(path, body) {
-  const opt = { headers: { "X-Claudia": "1" } };
+  const opt = { headers: { "X-Claudia": SESSION } };
   if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
   let r;
   try { r = await fetch(path, opt); } catch (e) { throw { error: "Das Programm im Hintergrund antwortet nicht mehr. Bitte das Programm schließen und mit start.bat bzw. start.command neu starten." }; }
@@ -1718,7 +1726,7 @@ function uploadPicker(a, st) {
       if (f.size > max * 1024 * 1024) { toast("Die Datei ist größer als " + max + " MB."); return; }
       st.uploading = true; st.upload = null; st.uploadErr = ""; st.preview = null; st.ok = false; render();
       try {
-        const r = await fetch("/api/upload-package", { method: "POST", headers: { "X-Claudia": "1", "Content-Type": "application/zip", "X-Name": encodeURIComponent(f.name) }, body: f });
+        const r = await fetch("/api/upload-package", { method: "POST", headers: { "X-Claudia": SESSION, "Content-Type": "application/zip", "X-Name": encodeURIComponent(f.name) }, body: f });
         const j = await r.json().catch(() => ({}));
         if (!r.ok) throw j;
         st.upload = j;
@@ -1922,7 +1930,7 @@ async function copyHandover() {
 }
 async function downloadZip() {
   try {
-    const r = await fetch("/api/zip", { headers: { "X-Claudia": "1" } });
+    const r = await fetch("/api/zip", { headers: { "X-Claudia": SESSION } });
     if (!r.ok) throw await r.json();
     const url = URL.createObjectURL(await r.blob());
     const a = h("a", { href: url, download: "fuer_claude.zip" });
@@ -2560,7 +2568,7 @@ document.addEventListener("click", ev => {
 });
 /* Lebenszeichen alle 5 s: wird das Fenster geschlossen, endet das Programm (Notfall-Modus mit normalem Browser); bleibt es bei sichtbarem
    Fenster aus, schreibt der Wächter (claudia/instance.py) die Stapel ins Programmprotokoll. "hidden": minimiert, dann drosselt der Browserbaustein. */
-function lebenszeichen() { fetch("/api/ping?v=" + (document.hidden ? "hidden" : "visible"), { headers: { "X-Claudia": "1" } }).catch(() => {}); }
+function lebenszeichen() { fetch("/api/ping?v=" + (document.hidden ? "hidden" : "visible"), { headers: { "X-Claudia": SESSION } }).catch(() => {}); }
 setInterval(lebenszeichen, 5000);
 document.addEventListener("visibilitychange", lebenszeichen);
 

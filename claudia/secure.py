@@ -7,7 +7,8 @@ from __future__ import annotations
 
 import ipaddress
 import re
-from typing import Tuple
+import socket
+from typing import List, Tuple
 from urllib.parse import urlparse
 
 LOOPBACK_NAMES = {"localhost", "127.0.0.1", "::1"}
@@ -27,6 +28,30 @@ def is_loopback(host: str) -> bool:
         return ipaddress.ip_address(h).is_loopback
     except ValueError:
         return False
+
+
+def is_public_ip(ip: str) -> bool:
+    """Liegt die Adresse im öffentlichen Internet (nicht eigener Rechner, Heim-/Firmennetz, Link-Local, reservierte Bereiche)?"""
+    try:
+        a = ipaddress.ip_address(ip.split("%", 1)[0])
+    except ValueError:
+        return False
+    if a.version == 6:
+        inner = a.ipv4_mapped or a.sixtofour or (ipaddress.ip_address(int(a) & 0xFFFFFFFF) if a in _NAT64 else None)      # verpackte IPv4-Adressen
+        if inner is not None:
+            a = inner
+    return a.is_global and not a.is_multicast
+
+
+_NAT64 = ipaddress.ip_network("64:ff9b::/96")
+
+
+def public_addresses(host: str, port: int) -> List[str]:
+    """Adressen eines Servers. Wirft OSError, wenn auch nur eine davon nicht öffentlich ist (gemischte Antworten sind ein bekannter Trick)."""
+    ips = list(dict.fromkeys(str(i[4][0]) for i in socket.getaddrinfo(host.strip("[]"), port, type=socket.SOCK_STREAM)))
+    if not ips or not all(is_public_ip(i) for i in ips):
+        raise OSError("Adresse im eigenen Netz wird nicht abgerufen: %s" % host)
+    return ips
 
 
 def is_secure_url(url: str) -> bool:

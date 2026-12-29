@@ -108,13 +108,14 @@ def server_selftest():
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         jar = http.cookiejar.CookieJar()
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(jar))
-        page = op.open(srv.entry_url(), timeout=10).read().decode("utf-8", "replace")
+        first = op.open(srv.entry_url(), timeout=10)
+        page = first.read().decode("utf-8", "replace")
         if "app.js" not in page:
             return False, "Startseite unvollständig"
         for path in STATIC:
             if op.open(srv.url + path.lstrip("/"), timeout=10).status != 200:
                 return False, "%s fehlt" % path
-        req = urllib.request.Request(srv.url + "api/init", headers={"X-Claudia": "1"})
+        req = urllib.request.Request(srv.url + "api/init", headers={"X-Claudia": first.geturl().partition("#t=")[2]})
         init = json.loads(op.open(req, timeout=20).read().decode("utf-8"))
         if init.get("version") != __version__ or not init.get("checks"):
             return False, "/api/init unvollständig"

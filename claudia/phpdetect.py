@@ -12,7 +12,6 @@ Quellen (in dieser Reihenfolge):
 from __future__ import annotations
 
 import re
-import ssl
 import urllib.error
 import urllib.request
 from typing import Any, Dict, List, Optional
@@ -63,13 +62,13 @@ def http_probe(url: str, timeout: float = 8.0) -> Dict[str, Any]:
     url = (url or "").strip()
     if not url:
         return {"version": "", "error": "keine Webadresse angegeben"}
-    from . import secure
+    from . import coreref, secure
     url, _ = secure.to_https(url)
     if not secure.is_secure_url(url):
         return {"version": "", "error": "unverschlüsselte Adresse wird nicht abgerufen"}
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (CLAUDIA PHP-Erkennung)"})
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context()) as r:
+        with coreref.opener().open(req, timeout=timeout) as r:
             return {"version": from_headers(dict(r.headers.items())), "error": ""}
     except urllib.error.HTTPError as e:
         return {"version": from_headers(dict(e.headers.items())) if e.headers else "", "error": "HTTP %s" % e.code}

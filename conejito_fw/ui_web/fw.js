@@ -6,6 +6,17 @@
 "use strict";
 
 const FW = { header: "X-App", loc: 0 };
+/* Sitzungsgeheimnis (core/server.py, secret_header): kommt einmal im Adress-Fragment (#t=...), das nie an einen Server geht, und bleibt nur in
+   diesem Tab (an Adresse und Port gebunden). Ohne Geheimnis gilt wie bisher "1". */
+const FW_SESSION = (() => {
+  if (typeof location === "undefined") return "1";
+  const m = /^#t=([\w-]+)$/.exec(location.hash || "");
+  let t = m ? m[1] : "";
+  try { if (t) sessionStorage.setItem("fw_t", t); else t = sessionStorage.getItem("fw_t") || ""; } catch (e) { /* ohne Speicher gilt es bis zum Neuladen */ }
+  if (m) history.replaceState(null, "", location.pathname);
+  return t || "1";
+})();
+function fwHeaders(extra) { return Object.assign({ [FW.header]: FW_SESSION }, extra || {}); }
 function h(tag, props, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(props || {})) {
@@ -24,7 +35,7 @@ function h(tag, props, ...kids) {
 }
 const $ = (sel, root) => (root || document).querySelector(sel);
 async function api(path, body) {
-  const opt = { headers: { [FW.header]: "1" } };
+  const opt = { headers: fwHeaders() };
   if (body !== undefined) { opt.method = "POST"; opt.headers["Content-Type"] = "application/json"; opt.body = JSON.stringify(body); }
   const r = await fetch(path, opt);
   const j = await r.json().catch(() => ({ error: "Ungültige Antwort." }));
@@ -265,7 +276,7 @@ function fwSupport(box) {
 }
 
 /* ------------------------------------------------------------------ Lebenszeichen für den Wächter (core/instance.Watchdog) */
-function fwHeartbeat() { fetch("/api/ping?v=" + (document.hidden ? "hidden" : "visible"), { headers: { [FW.header]: "1" } }).catch(() => {}); }
+function fwHeartbeat() { fetch("/api/ping?v=" + (document.hidden ? "hidden" : "visible"), { headers: fwHeaders() }).catch(() => {}); }
 setInterval(fwHeartbeat, 5000);
 document.addEventListener("visibilitychange", fwHeartbeat);
 

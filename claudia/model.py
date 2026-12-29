@@ -5,6 +5,8 @@ import dataclasses
 from dataclasses import dataclass, field
 from typing import Any, Callable, Dict, List, Optional
 
+from .util import mask_secrets
+
 SEV_RANK = {"ok": 0, "info": 1, "warn": 2, "crit": 3}
 SEV_LABEL = {
     "ok": "In Ordnung",
@@ -46,7 +48,7 @@ class CheckResult:
 
     def add(self, sev: str, title: str, detail: str = "", items: Optional[List[str]] = None, hint: str = "",
             evidence: Optional[List[Dict[str, Any]]] = None, context: bool = False) -> Finding:
-        f = Finding(sev, title, detail, list(items or []), hint, list(evidence or []), bool(context) and sev == "info")
+        f = Finding(sev, title, mask_secrets(detail), [mask_secrets(i) if isinstance(i, str) else i for i in items or []], hint, list(evidence or []), bool(context) and sev == "info")
         self.findings.append(f)
         return f
 

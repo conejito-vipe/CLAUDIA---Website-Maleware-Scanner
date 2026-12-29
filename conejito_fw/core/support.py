@@ -10,7 +10,10 @@ import re
 import time
 from typing import Dict, Iterable, List, Tuple
 
-SECRET_RE = re.compile(r"(?i)\b(pass(word|wort)?|pwd|secret|token|api[_-]?key|key|dlid|download_key)\s*[=:]\s*[^\s&'\"]+")
+# Name (auch als Teil wie smtp_password oder APP_SECRET), dann = : oder =>, dann der Wert mit oder ohne Anführungszeichen (auch JSON und PHP).
+SECRET_RE = re.compile(r"""(?i)((?:\b[\w-]{0,40}?(?:pass(?:wd|word|wort|phrase)?|pwd|secret|salt|token|api[_-]?key|dlid|download_key)|\b[\w-]{0,40}?key)\b)['"]?\s{0,9}(?:=>|[=:])\s{0,9}"""
+                       r"""(?:"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|[^\s&'"]+)""")
+LOGIN_RE = re.compile(r"""(://[^\s'"/@:]{0,200}:)[^\s'"/@]{1,400}(?=@)""")              # benutzer:passwort@ in Adressen
 IP_RE = re.compile(r"\b(\d{1,3})\.(\d{1,3})\.\d{1,3}\.\d{1,3}\b")
 
 
@@ -18,6 +21,7 @@ def mask(text: str, hide: Iterable[str]) -> str:
     for h in sorted({str(x) for x in hide if x and len(str(x)) >= 3}, key=len, reverse=True):
         text = text.replace(h, "***")
     text = SECRET_RE.sub(lambda m: m.group(1) + "=***", text)
+    text = LOGIN_RE.sub(r"\1***", text)
     return IP_RE.sub(lambda m: "%s.%s.x.x" % (m.group(1), m.group(2)), text)
 
 

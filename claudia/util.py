@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 import shlex
 import xml.etree.ElementTree as ET
-from typing import Iterable, List, Optional, Tuple
+from typing import Any, Iterable, List, Optional, Tuple
 
 
 def sq(value: str) -> str:
@@ -56,30 +56,47 @@ def vcmp(a: str, b: str) -> int:
 
 
 # ---------------------------------------------------------------- Maskierung
-# Der Wert ist auf 4096 Zeichen begrenzt: Ohne Grenze braucht eine Datei mit vielen nicht geschlossenen Anführungszeichen quadratische Zeit (Stress-Fund der Code-Prüfung).
-_SECRET_KEYS = (
-    "password", "secret", "smtppass", "ftp_pass", "proxy_pass",
-    "user", "smtpuser", "ftp_user", "proxy_user", "ftp_root",
-)
-_SECRET_RE = re.compile(
-    r"(public\s+\$(?:%s)\s*=\s*)(['\"])(.{0,4096}?)\2(\s*;)" % "|".join(_SECRET_KEYS),
-    re.IGNORECASE | re.DOTALL,
-)
-
-
-_WP_SECRET_RE = re.compile(
-    r"""(define\s*\(\s*['"](?:DB_PASSWORD|DB_USER|DB_HOST|AUTH_KEY|SECURE_AUTH_KEY|LOGGED_IN_KEY|NONCE_KEY|AUTH_SALT|SECURE_AUTH_SALT|"""
-    r"""LOGGED_IN_SALT|NONCE_SALT|[A-Z_]*(?:PASSWORD|SECRET|API_KEY|TOKEN)[A-Z_]*)['"]\s*,\s*)(['"])(.{0,4096}?)\2(\s*\))""",
-    re.IGNORECASE | re.DOTALL,
-)
+# Erkannt werden Zugangsdaten an ihrem NAMEN, in allen Schreibweisen der unterstützten Systeme: $name = '...', const NAME = '...', define('NAME', '...'),
+# 'name' => '...', ['name'] = '...', NAME=... (.env), name: ... (yaml) und benutzer:passwort@ in Adressen. Die Muster sind so gebaut, dass sie nie
+# zurückspringen müssen (Laufzeit linear, auch bei nicht geschlossenen Anführungszeichen); ein offener Wert wird bis zum Zeilenende geschwärzt.
+_SECRET_NAME = (r"(?:[\w.\-]{0,60}?(?:passw(?:or)?d|passphrase|secret|salt|token|api_?key|encryption_?key|private_?key|cookie_?key|auth_?key|logged_in_key|nonce_key|"
+                r"(?:server|redis|memcached?)_auth|(?:smtp|ftp|proxy|db|mail|sftp|ssh|redis|auth|user)_?pass)[\w.\-]{0,60}|pass|pwd)")
+_USER_NAME = r"(?:user|smtpuser|ftp_user|proxy_user|ftp_root|DB_USER|DB_HOST)"                 # nur bei $name und define(): keine Geheimnisse, aber unkenntlich
+_VALUE = r"""(?P<q>['"])(?P<v>(?:\\.|(?!(?P=q))[^\\\n])*)(?P<e>(?P=q)?)"""
+_VAR_RE = re.compile(r"""(?P<a>(?:\$|\bconst\s{1,9})(?P<n>%s|%s)\s{0,9}=\s{0,9})%s""" % (_SECRET_NAME, _USER_NAME, _VALUE), re.I)
+_DEFINE_SECRET_RE = re.compile(r"""(?P<a>\bdefine\s{0,9}\(\s{0,9}['"](?P<n>%s|%s)['"]\s{0,9},\s{0,9}(?:\w{1,60}\s{0,9}\(\s{0,9}['"][^'"\n]{0,200}['"]\s{0,9},\s{0,9})?)%s"""
+                               % (_SECRET_NAME, _USER_NAME, _VALUE), re.I)
+_ARRAY_RE = re.compile(r"""(?P<a>['"](?P<n>%s)['"]\s{0,9}(?:=>|\]\s{0,9}=)\s{0,9})%s""" % (_SECRET_NAME, _VALUE), re.I)
+_ENV_RE = re.compile(r"""(?P<a>^[ \t]{0,40}(?:export[ \t]{1,9})?(?P<n>%s)[ \t]{0,9}(?:=(?!>)|:(?=[ \t]))[ \t]{0,9})(?P<v>(?![ \t'"]|\*\*\*)[^\s#][^\r\n]*)""" % _SECRET_NAME, re.I | re.M)
+_ENVQ_RE = re.compile(r"""(?P<a>^[ \t]{0,40}(?:export[ \t]{1,9})?(?P<n>%s)[ \t]{0,9}(?:=(?!>)|:(?=[ \t]))[ \t]{0,9})%s""" % (_SECRET_NAME, _VALUE), re.I | re.M)
+_URL_LOGIN_RE = re.compile(r"""(?P<a>://[^\s'"/@:]{0,200}:)(?P<v>[^\s'"/@]{1,400})(?=@)""")
+_QUOTED_RES = (_VAR_RE, _DEFINE_SECRET_RE, _ARRAY_RE, _ENVQ_RE)
 
 
 def mask_secrets(text: str) -> str:
-    """Ersetzt Passwörter/Geheimnisse in einer configuration.php (Joomla) bzw. wp-config.php (WordPress) durch ***."""
-    def repl(m):
-        val = m.group(3)
-        return "%s%s%s%s%s" % (m.group(1), m.group(2), "***" if val else "", m.group(2), m.group(4))
-    return _WP_SECRET_RE.sub(repl, _SECRET_RE.sub(repl, text))
+    """Ersetzt Passwörter/Geheimnisse in Konfigurationen (Joomla, WordPress, Drupal, TYPO3, Contao, Shopware, PrestaShop) durch ***.
+    Wirkt auf ganze Dateien und auf einzelne Zeilen daraus, auch wenn hinter dem Wert fremder Code angehängt ist."""
+    for rx in _QUOTED_RES:
+        text = rx.sub(lambda m: m.group("a") + m.group("q") + ("***" if m.group("v") else "") + m.group("e"), text)
+    text = _ENV_RE.sub(lambda m: m.group("a") + "***", text)
+    return _URL_LOGIN_RE.sub(lambda m: m.group("a") + "***", text)
+
+
+_NO_SECRET = {"true", "false", "null", "none", "localhost", "root", "admin", "password", "passwort", "secret", "mysql", "mysqli"}
+
+
+def find_secrets(text: str, extra: Iterable[Any] = ()) -> List[str]:
+    """Die Werte der Zugangsdaten aus einer Konfiguration, damit der Bericht sie überall unkenntlich machen kann (längste zuerst).
+    Benutzer- und Servernamen sowie sehr kurze oder allgemeine Werte sind nicht dabei: Sie würden den Bericht unleserlich machen."""
+    from urllib.parse import unquote
+    found = {v for v in extra if isinstance(v, str)}
+    for rx in _QUOTED_RES + (_ENV_RE, _URL_LOGIN_RE):
+        for m in rx.finditer(text or ""):
+            if re.fullmatch(_USER_NAME, m.groupdict().get("n") or "", re.I):
+                continue
+            v = m.group("v").strip()
+            found.update((v, unquote(v), v.replace("\\'", "'").replace('\\"', '"').replace("\\\\", "\\")))
+    return sorted((v for v in found if len(v) >= 4 and v.lower() not in _NO_SECRET), key=lambda v: (-len(v), v))
 
 
 _IPV4_RE = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.])")

@@ -149,11 +149,11 @@ class ServerWeg(unittest.TestCase):
             import http.cookiejar
             jar = http.cookiejar.CookieJar()
             op = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(jar))
-            op.open(srv.entry_url(), timeout=10).read()
+            token = op.open(srv.entry_url(), timeout=10).geturl().partition("#t=")[2]
 
             def post(data, hdr=None):
                 req = urllib.request.Request(srv.url + "api/upload-package", data=data, method="POST",
-                                             headers=dict({"X-Claudia": "1", "Content-Type": "application/zip", "X-Name": "com_demo2.zip"}, **(hdr or {})))
+                                             headers=dict({"X-Claudia": token, "Content-Type": "application/zip", "X-Name": "com_demo2.zip"}, **(hdr or {})))
                 try:
                     r = op.open(req, timeout=10)
                     return r.status, json.loads(r.read())

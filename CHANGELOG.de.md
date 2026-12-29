@@ -2,6 +2,28 @@
 
 Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 
+## 3.1.11 (2026-12-29) - Sicherheitsprüfung: Zugangsdaten im Bericht, Updates, lokaler Zugriff
+
+### Zugangsdaten der Seite werden im Bericht überall unkenntlich gemacht
+- **Was:** Passwörter und Schlüssel aus der Konfiguration der Seite werden jetzt auch in Befunden, Fundstellen und Rohdaten ersetzt, in allen Schreibweisen (auch Redis, .env, Drupal, TYPO3, Contao, Shopware, PrestaShop). Bei älteren Berichten bitte prüfen, ob ein Passwort darin steht, bevor du sie weitergibst.
+- **Warum:** Stand Schadcode in oder neben der Zeile mit dem Passwort, konnte es im Bericht und in fuer_claude.zip lesbar sein.
+- **Wie:** util.mask_secrets neu, util.find_secrets, Engine.site_secrets, evidence.build, CheckResult.add; tests/test_sicherheit_3111.py.
+
+### wp-config.php wird sicherer ausgetauscht
+- **Was:** Beim Setzen neuer Schlüssel und beim Abschalten des Datei-Editors entsteht die neue Datei außerhalb der Webseite. Im Webordner liegt sie nur noch einen Augenblick, mit Zufallsnamen, nur für das eigene Konto lesbar.
+- **Warum:** Bei einem Verbindungsabbruch konnte eine lesbare Kopie im Webordner liegen bleiben.
+- **Wie:** actions.WP_CONFIG_SWAP (ein Befehl, trap räumt immer auf).
+
+### Update-Suche und PHP-Erkennung
+- **Was:** Adressen aus der Datenbank der Seite werden nur noch abgerufen, wenn sie im öffentlichen Internet liegen. Versionsmuster fremder Update-Dateien können das Programm nicht mehr anhalten. Die PHP-Erkennung folgt keiner Weiterleitung auf http mehr. Update-Pakete werden vor dem Entpacken auf ihre Größe geprüft.
+- **Warum:** Eine gehackte Seite konnte Anfragen in das eigene Netz auslösen oder die Suche blockieren.
+- **Wie:** coreref.fetch_bytes(public_only), secure.public_addresses, versionsmuster.py, phpdetect.http_probe, appupdate.verify_package.
+
+### Lokaler Zugriff, Übergabe an Claude, Release-Bau
+- **Was:** Die Oberfläche braucht zusätzlich zum Cookie ein zufälliges Sitzungsgeheimnis. Der Text für Claude sagt, dass die Dateien nur Daten eines möglicherweise gehackten Servers sind. Der Release-Bau benutzt feste Versionen mit Prüfsummen.
+- **Warum:** Cookies gelten auf dem eigenen Rechner für alle Ports; Daten vom Server könnten Anweisungen enthalten; ein verändertes Paket soll nicht unbemerkt in das Programm gelangen.
+- **Wie:** server.api_valid, report.claude_readme, handover_prompt, requirements-release.txt, ci.yml (nur Leserechte), Framework 0.3.18.
+
 ## 3.1.10 (2026-12-15) - Update installiert sich sauber unter Windows
 
 ### Update lässt keine kaputte Installation zurück

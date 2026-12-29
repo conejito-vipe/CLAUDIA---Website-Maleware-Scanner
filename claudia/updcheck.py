@@ -13,7 +13,7 @@ import time
 import xml.etree.ElementTree as ET
 from typing import Any, Callable, Dict, List, Optional, Tuple
 
-from . import coreref, secure
+from . import coreref, secure, versionsmuster
 from .util import parse_xml, vcmp
 
 MAX_SITES = 60
@@ -68,10 +68,7 @@ def parse_updates(text: str, joomla: str) -> List[Dict[str, Any]]:
         g = lambda tag: (up.findtext(tag) or "").strip()          # noqa: E731
         tp = up.find("targetplatform")
         if tp is not None and (tp.get("name") or "").lower() == "joomla" and tp.get("version"):
-            try:
-                if not re.search(tp.get("version"), joomla or ""):
-                    continue
-            except re.error:
+            if not versionsmuster.passt(tp.get("version") or "", joomla or ""):
                 continue
         tags = [(t.text or "").strip().lower() for t in up.iterfind("tags/tag")]
         if tags and "stable" not in tags:
@@ -95,7 +92,7 @@ def _get(url: str) -> Optional[str]:
     if not secure.is_secure_url(url):
         return None
     try:
-        data = coreref.fetch_bytes(url, 1_500_000, timeout=20)
+        data = coreref.fetch_bytes(url, 1_500_000, timeout=20, public_only=True)
     except coreref.RefError:
         return None
     return data.decode("utf-8", "replace")

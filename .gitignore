@@ -47,3 +47,6 @@ private*.pem
 uebergabe/
 handover/
 dist-exe/
+
+# Ergebnisse von Sicherheitsprüfungen (Liste offener Schwachstellen) bleiben lokal: Das Repository ist öffentlich
+.security-audit/

@@ -30,8 +30,8 @@ At start CLAUDIA asks the project's release page on GitHub in the background (a 
 Everything that creates trust or limits damage is central and covered by tests with proof of effect: if the function is weakened on purpose, the matching test must fail (tests/test_sicherheitsfunktionen.py).
 - util.sq quotes every value for the server's shell; db.validate_vars allows only ordinary characters for database name, prefix, user, host and socket and ends with \Z so that even an appended line break is rejected.
 - util.parse_xml reads foreign XML only without DOCTYPE/ENTITY, up to 3 MB, and returns None instead of raising on any error. util.digits accepts ASCII digits only.
-- util.mask_secrets masks credentials; the value is limited to 4096 characters so the run time stays linear.
-- The local server checks Host and Origin, requires the session cookie and the X-Claudia header, limits the request size and serves files only from a fixed list.
+- util.mask_secrets masks credentials; it recognises them by name in every notation of the supported systems (PHP, .env, YAML, addresses), and the run time stays linear. In addition, the report replaces every value that the site configuration lists as a password or key (util.find_secrets).
+- The local server checks Host and Origin, requires the session cookie and a random session secret in the X-Claudia header, limits the request size and serves files only from a fixed list.
 ## g:dashboard | How the dashboard keeps the history
 After every run that completed and after every action that was carried out, CLAUDIA writes a short entry to the file verlauf.json in the data folder. The dashboard only reads this file (and, on request, the stock of backups and quarantine on the server) and changes nothing.
 - Only time, site (host and folder), CMS, version, counts, the short titles of warnings and critical findings and carried-out actions with their result are stored. No passwords, no file contents, nothing is sent out. Cancelled runs and runs with an error are not stored.
@@ -112,9 +112,9 @@ After the backup the program starts WP-CLI and runs core download --force --skip
 ## a:wp_fix_registration | Switch off open registration
 Backs up the table options as an SQL file (options.sql.gz in the backup folder), then sets users_can_register to 0 and default_role to subscriber (only if it was administrator). Finally a query reads both values back as a check. The queries run with the password via stdin.
 ## a:wp_salts | New keys in wp-config.php
-wp-config.php is read and given new random values for the keys (AUTH_KEY etc.) in the program (edit_wp_config). If nothing changes, the action ends. Otherwise: copy to ~/claudia-sicherung-wpconfig-<date>, write the new file as wp-config.php.claudia-neu, take over the permissions of the old one, check (contains wp-settings.php, similar size) and only then swap it in with mv. If a check fails, the new file is deleted again and nothing is changed. Everyone who is logged in is logged out.
+wp-config.php is read and given new random values for the keys (AUTH_KEY etc.) in the program (edit_wp_config). If nothing changes, the action ends. Otherwise: copy to ~/claudia-sicherung-wpconfig-<date>, write the new file in that folder (outside the website) and check it (contains wp-settings.php, similar size), then swap it in with a single command: temporary file with a random name ending in .php, readable only by the own account, permissions of the old file, mv. If anything stops, both new files are deleted and nothing is changed. Everyone who is logged in is logged out.
 ## a:wp_disallow_edit | Switch off the file editor in the dashboard
-Inserts define( 'DISALLOW_FILE_EDIT', true ); before the line with wp-settings.php in wp-config.php (or changes false to true). The flow is the same as for the keys: copy, write the new file next to it, check, swap with mv.
+Inserts define( 'DISALLOW_FILE_EDIT', true ); before the line with wp-settings.php in wp-config.php (or changes false to true). The flow is the same as for the keys: copy, write the new file in the backup folder, check, swap with mv.
 ## a:install_security | Install a security extension
 The extension must be in the fixed list (security_tools.json). WordPress: wp plugin install <slug> --activate through WP-CLI, then is-active and verify-checksums. Joomla: only if the vendor has a public update address; the program checks it (https, fixed form) and passes it to the Joomla command line (extension:install --url). A backup is always made first.
 ## a:install_backup | Install a backup extension

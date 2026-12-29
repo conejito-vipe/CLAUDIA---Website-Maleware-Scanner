@@ -2,7 +2,7 @@
 name = "CLAUDIA"
 slug = "claudia"
 package = "claudia"
-version = "3.1.10"
+version = "3.1.11"
 repo = "conejito-vipe/CLAUDIA---Website-Maleware-Scanner"
 accent = "#0b6e7f"
 env_prefix = "CLAUDIA"
@@ -11,6 +11,7 @@ resources = ["web/index.html", "web/app.js", "web/app.css", "web/custom.css"]
 personal_files = ["profile.json", "bekannte_server.json", "einstellungen.json"]
 
 [release]
+lock = "requirements-release.txt"
 deps = ["paramiko>=3.4", "cryptography>=41", "pywebview>=5.0", "pillow>=10"]
 testpath = "fake_paramiko:.."
 pre_tests = ["python -m pip uninstall -y paramiko pywebview"]

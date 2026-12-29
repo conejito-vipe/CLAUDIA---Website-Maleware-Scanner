@@ -53,13 +53,15 @@ def server_probe(app: AppInfo, make_server: Callable[[str], Any], static: Iterab
         srv = make_server(tmp)
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         op = urllib.request.build_opener(urllib.request.ProxyHandler({}), urllib.request.HTTPCookieProcessor(http.cookiejar.CookieJar()))
-        if op.open(srv.entry_url(), timeout=10).status != 200:
+        first = op.open(srv.entry_url(), timeout=10)
+        if first.status != 200:
             return False, "Startseite antwortet nicht"
+        token = first.geturl().partition("#t=")[2]                 # Sitzungsgeheimnis (server.LocalServer mit secret_header)
         static = list(static)
         for p in static:
             if op.open(srv.url + p.lstrip("/"), timeout=10).status != 200:
                 return False, "%s fehlt" % p
-        req = urllib.request.Request(srv.url + init_path, headers={header[0]: header[1]})
+        req = urllib.request.Request(srv.url + init_path, headers={header[0]: token or header[1]})
         init = json.loads(op.open(req, timeout=20).read().decode("utf-8"))
         if str(init.get("version")) != app.version:
             return False, "init-API meldet Version %s statt %s" % (init.get("version"), app.version)

@@ -11,7 +11,7 @@ from . import cms as cmsmod, contao, drupal, joomla, phppick, prestashop, shopwa
 from .model import Cancelled, CheckResult, CheckSkipped
 from .registry import REGISTRY, load_all
 from .runner import Runner, RunnerError, ShResult
-from .util import mask_ip, mask_secrets
+from .util import find_secrets, mask_ip, mask_secrets
 
 RAW_CAP = 400_000   # maximale Rohdaten pro Anhang (Zeichen), damit Berichte handlich bleiben
 
@@ -242,11 +242,26 @@ class Engine:
         self.runner = runner
         self.settings = settings
         self.advisories = advisories
+        self.site_secrets: List[str] = []         # Zugangsdaten aus der Konfiguration der Seite (nur im Speicher), damit der Bericht sie überall schwärzt
         load_all()
+
+    def _collect_secrets(self, ctx: "Ctx") -> None:
+        """Merkt sich die Zugangsdaten der Seite, sobald die Konfiguration gelesen ist. Dieselbe Liste bleibt bestehen (die Oberfläche hält sie)."""
+        cfg = ctx.shared.get("config")
+        if cfg and not self.site_secrets:
+            self.site_secrets.extend(find_secrets(cfg.get("text") or "", [(cfg.get("vars") or {}).get("password")]))
 
     def run(self, ids: List[str], emit: Callable[[Dict[str, Any]], None], cancel: threading.Event) -> List[CheckResult]:
         ctx = Ctx(self.runner, self.settings, self.advisories, emit, cancel)
         results: List[CheckResult] = []
+        if self.runner is not None and not self.settings.extern:
+            try:                                                # zuerst lesen: jede Prüfung kann Zeilen aus der Konfiguration zeigen
+                ctx.config()
+            except (Cancelled, CheckSkipped):                   # nicht lesbar: die Prüfungen melden das selbst
+                pass
+            except Exception:                                  # noqa: BLE001
+                pass
+            self._collect_secrets(ctx)
         if any(i in ids for i in ("threat_intel", "access_logs", "local_logs")) and "intel" not in ctx.shared:
             emit({"type": "progress", "id": ids[0], "msg": "Lade die aktuelle Bedrohungslage (NVD/CVE, Joomla-VEL)"})
             try:
@@ -274,6 +289,7 @@ class Engine:
                 res.status, res.message = "skipped", "Abgebrochen."
                 res.seconds = time.monotonic() - t0
                 results.append(res)
+                self._collect_secrets(ctx)
                 emit({"type": "done", "result": res.to_dict()})
                 break
             except CheckSkipped as e:
@@ -287,6 +303,7 @@ class Engine:
                 localize_wp(res)
             res.finalize()
             results.append(res)
+            self._collect_secrets(ctx)
             emit({"type": "done", "result": res.to_dict()})
         ctx.current = None
         return results

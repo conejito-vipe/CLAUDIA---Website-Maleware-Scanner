@@ -201,6 +201,8 @@ def verify_package(data: bytes, expected_version: str, expected_sha: str) -> Lis
         z = zipfile.ZipFile(io.BytesIO(data))
     except zipfile.BadZipFile:
         raise UpdateError("Der Download ist keine gültige ZIP-Datei.")
+    if len(z.infolist()) > 20_000 or sum(i.file_size for i in z.infolist()) > 400_000_000:          # vor dem ersten Entpacken prüfen
+        raise UpdateError("Das Paket ist ungewöhnlich groß entpackt.")
     if z.testzip() is not None:
         raise UpdateError("Die ZIP-Datei ist beschädigt.")
     mem = members(z)
@@ -211,8 +213,6 @@ def verify_package(data: bytes, expected_version: str, expected_sha: str) -> Lis
     m = re.search(r'__version__\s*=\s*"([^"]+)"', z.read(by["claudia/__init__.py"]).decode("utf-8", "replace"))
     if not m or m.group(1) != expected_version:
         raise UpdateError("Das Paket enthält die Version %s statt %s." % (m.group(1) if m else "?", expected_version))
-    if sum(i.file_size for _, i in mem) > 400_000_000:
-        raise UpdateError("Das Paket ist ungewöhnlich groß entpackt.")
     return mem
 
 

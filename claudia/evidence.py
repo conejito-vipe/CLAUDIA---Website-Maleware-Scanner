@@ -4,7 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
-from .util import clean_line, digits
+from .util import clean_line, digits, mask_secrets
 
 MAX_HITS = 30           # so viele Fundstellen werden höchstens mit Code gezeigt
 WIDTH = 300             # Zeichen pro Codezeile
@@ -65,10 +65,11 @@ def span(text: str, hit: str = "", rx: str = "") -> Optional[List[int]]:
 
 def build(path: str, line: int, ctx_lines: List[Dict[str, Any]], hit: str = "", rx: str = "", note: str = "") -> Dict[str, Any]:
     """Eine Fundstelle: Datei, Zeile, Code der Umgebung; in der Treffer-Zeile ist die Stelle markiert (hit = [von, bis])."""
+    hit = mask_secrets(hit)
     code = []
     for c in ctx_lines:
-        sp = span(c["t"], hit, rx) if c["n"] == line else None
-        code.append({"n": c["n"], "t": c["t"], "hit": sp})
+        t = mask_secrets(c["t"])                              # Nachbarzeilen einer Fundstelle können Zugangsdaten enthalten (z. B. DB_PASSWORD)
+        code.append({"n": c["n"], "t": t, "hit": span(t, hit, rx) if c["n"] == line else None})
     if not code:
         code = [{"n": line, "t": hit, "hit": [0, len(hit)] if hit else None}]
     return {"file": clean_line(path), "line": line, "note": note, "code": code}

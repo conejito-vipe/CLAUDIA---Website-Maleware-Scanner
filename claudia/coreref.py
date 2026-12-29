@@ -7,10 +7,12 @@ Alles läuft über https; unverschlüsselte Adressen werden nicht abgerufen."""
 from __future__ import annotations
 
 import hashlib
+import http.client
 import io
 import json
 import os
 import re
+import socket
 import ssl
 import time
 import urllib.error
@@ -50,14 +52,54 @@ class _Https(urllib.request.HTTPRedirectHandler):
         return super().redirect_request(req, fp, code, msg, headers, newurl)
 
 
-def fetch_bytes(url: str, max_bytes: int = 5_000_000, timeout: float = 30.0) -> bytes:
+def opener(public_only: bool = False) -> urllib.request.OpenerDirector:
+    """Abruf nur über https, auch nach Weiterleitungen. public_only: zusätzlich nur Ziele im öffentlichen Internet (für Adressen, die eine fremde
+    Seite vorgibt): Geprüft wird die Adresse, mit der wirklich verbunden wird, auch nach jeder Weiterleitung."""
+    ctx = ssl.create_default_context()
+    return urllib.request.build_opener(_PublicRedirect() if public_only else _Https(), _PublicHTTPS(context=ctx) if public_only else urllib.request.HTTPSHandler(context=ctx))
+
+
+class _PublicRedirect(_Https):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        if not newurl.lower().startswith("https://"):
+            raise urllib.error.URLError("Weiterleitung auf eine nicht erlaubte Adresse: %s" % newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+class _PublicConnection(http.client.HTTPSConnection):
+    def connect(self):
+        self._create_connection = self._public_connection
+        super().connect()
+
+    def _public_connection(self, address, timeout=socket._GLOBAL_DEFAULT_TIMEOUT, source_address=None):
+        tunnel = getattr(self, "_tunnel_host", None)
+        if tunnel:                                                   # über einen Proxy: Der löst den Namen auf; hier geht nur die Prüfung vorab
+            try:
+                secure.public_addresses(tunnel, getattr(self, "_tunnel_port", None) or 443)
+            except socket.gaierror:
+                pass
+            return socket.create_connection(address, timeout, source_address)
+        err: Exception = OSError("keine Adresse gefunden")
+        for ip in secure.public_addresses(address[0], address[1]):
+            try:
+                return socket.create_connection((ip, address[1]), timeout, source_address)
+            except OSError as e:
+                err = e
+        raise err
+
+
+class _PublicHTTPS(urllib.request.HTTPSHandler):
+    def https_open(self, req):
+        return self.do_open(_PublicConnection, req, context=self._context)
+
+
+def fetch_bytes(url: str, max_bytes: int = 5_000_000, timeout: float = 30.0, public_only: bool = False) -> bytes:
     """Lädt eine https-Adresse. Wirft RefError bei Fehlern; mehr als max_bytes gelten als Fehler (kein stilles Abschneiden)."""
-    if not secure.is_secure_url(url):
+    if not secure.is_secure_url(url) or (public_only and not url.lower().startswith("https://")):
         raise RefError("Unverschlüsselte Adresse (http) wird nicht abgerufen: %s" % url)
-    opener = urllib.request.build_opener(_Https(), urllib.request.HTTPSHandler(context=ssl.create_default_context()))
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
     try:
-        with opener.open(req, timeout=timeout) as r:
+        with opener(public_only).open(req, timeout=timeout) as r:
             data = r.read(max_bytes + 1)
     except urllib.error.HTTPError as e:
         raise RefError("%s: HTTP %s" % (url, e.code))

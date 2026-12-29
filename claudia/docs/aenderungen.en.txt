@@ -1,3 +1,21 @@
+## 3.1.11 | 2026-12-29 | Security review: credentials in the report, updates, local access
+### Site credentials are masked everywhere in the report
+What: Passwords and keys from the site configuration are now also replaced in findings, code excerpts and raw data, in every notation (including Redis, .env, Drupal, TYPO3, Contao, Shopware, PrestaShop). Please check older reports for a password before you pass them on.
+Why: If malicious code was in or next to the password line, the password could be readable in the report and in fuer_claude.zip.
+How: new util.mask_secrets, util.find_secrets, Engine.site_secrets, evidence.build, CheckResult.add; tests/test_sicherheit_3111.py.
+### wp-config.php is swapped more safely
+What: When new keys are set or the file editor is switched off, the new file is created outside the website. It is in the web folder only for a moment, with a random name, readable only by the own account.
+Why: If the connection dropped, a readable copy could stay in the web folder.
+How: actions.WP_CONFIG_SWAP (one command, trap always cleans up).
+### Update search and PHP detection
+What: Addresses from the site database are only fetched if they are on the public internet. Version patterns in foreign update files can no longer stall the program. PHP detection no longer follows a redirect to http. Update packages are checked for size before unpacking.
+Why: A hacked site could trigger requests into the local network or block the search.
+How: coreref.fetch_bytes(public_only), secure.public_addresses, versionsmuster.py, phpdetect.http_probe, appupdate.verify_package.
+### Local access, handover to Claude, release build
+What: Besides the cookie the interface needs a random session secret. The text for Claude says that the files are only data from a possibly hacked server. The release build uses fixed versions with checksums.
+Why: On the own computer cookies are valid for all ports; data from the server could contain instructions; a changed package must not get into the program unnoticed.
+How: server.api_valid, report.claude_readme, handover_prompt, requirements-release.txt, ci.yml (read-only), framework 0.3.18.
+
 ## 3.1.10 | 2026-12-15 | Update installs cleanly on Windows
 ### Update no longer leaves a broken installation
 What: On Windows the update now waits until CLAUDIA.exe is released before the installer runs. The installer no longer deletes the program folder before copying the new files. If the update cannot complete, the old version starts again instead of showing a missing-DLL error.

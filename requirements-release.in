@@ -1,0 +1,9 @@
+# Eingabe für requirements-release.txt (Pakete für Tests und Bau im Release-Workflow, feste Versionen mit Prüfsummen).
+# Erneuern: uv pip compile --universal --python-version 3.12 --generate-hashes requirements-release.in -o requirements-release.txt
+paramiko>=3.4
+cryptography>=41
+pywebview>=5.0
+pillow>=10
+pyinstaller>=6.10
+hypothesis
+pip

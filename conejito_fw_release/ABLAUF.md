@@ -42,11 +42,12 @@ Der Nutzer klickt im Entwurf auf "Publish release".
 - **Prüfsummen:** `SHA256SUMS.txt` und zu jeder Release-Datei `<name>.sha256` (Format `<Prüfsumme>  <Name>`).
 
 ## Programmspezifisch (optional, app.toml [release])
+- `lock = "requirements-release.txt"`: Tests und Bau installieren genau die Versionen dieser Sperrdatei und prüfen ihre Prüfsummen (`pip --require-hashes`); `deps` wird dann nicht benutzt. Sie muss auch pip, pyinstaller, pillow und hypothesis enthalten. Erzeugen und erneuern: `uv pip compile --universal --python-version 3.12 --generate-hashes <eingabe> -o requirements-release.txt`.
 - `build_cmd = "python tools/ci.py"`: die Vorlage ruft `<befehl> package dist`, `<befehl> exe dist-exe` und `<befehl> installer` auf.
   Ergebnis: `dist/<APP>_v<Version>.zip` + `RELEASE_NOTES.md`, `dist-exe/_work/dist/<APP>/<APP>.exe` (+ `dist-exe/<APP>_v*_Windows.zip`), `installer/Output/<APP>-Setup-<Version>.exe`.
 - `mac_steps = ["...", "..."]`: ersetzt den Mac-Bau-Schritt; danach muss `dist-exe/_work/dist/<APP>.app` existieren.
 - `pre_build = ["..."]`: Vorbereitung vor dem Bau (Windows und Mac), z. B. Symbole erzeugen.
 - `pre_tests = ["..."]`: Vorbereitung der Tests (Linux), z. B. Systembibliotheken oder `pip install -e .[dev]`; `test_cmd = "..."`: eigener Testbefehl (läuft im Ordner `tests`), ersetzt `tests = unittest|pytest`.
-- Inno Setup wird vor dem Installer-Bau immer installiert; `<befehl> installer` ruft nur noch ISCC auf.
+- Inno Setup wird vor dem Installer-Bau immer in fester Version installiert (tools/framework_sync.py, INNO); `<befehl> installer` ruft nur noch ISCC auf.
 - `windows_checks` / `mac_checks = ["..."]`: weitere Prüfungen nach dem Selbsttest (z. B. Prüfwerkzeuge einrichten).
 - Ohne die Schlüssel: die Standardbefehle (`tools/build_release.py`, `tools/build_exe.py`, `installer/app.iss`).

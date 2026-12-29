@@ -5,6 +5,7 @@ name: Release
 # installer/app.iss (bindet conejito_fw_setup/template.iss ein), tests/ mit unittest oder pytest ([release] tests).
 # Alle Programme laufen auch auf dem Mac: Mac-Job, ad hoc Signatur, Installationstest (Windows) sind immer dabei.
 # Das Programm liefert nur seine Bau-Befehle (app.toml [release]):
+#   lock = "<datei>"               Pakete für Tests und Bau in festen Versionen mit Prüfsummen (pip --require-hashes) statt deps
 #   build_cmd = "<befehl>"          ersetzt die Bau-Befehle durch <befehl> package|exe|installer (dist, dist-exe, installer/Output)
 #   mac_steps = ["<befehl>", ...]   ersetzt den Mac-Bau-Schritt (danach muss dist-exe/_work/dist/<APP>.app existieren)
 #   pre_build = ["<befehl>", ...]   Vorbereitung vor dem Bau (Windows und Mac), z. B. Symbole erzeugen
@@ -37,10 +38,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }           # kein Schritt braucht das Token im Ordner (gh nutzt GH_TOKEN)
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade pip pillow hypothesis ${{ env.DEPS }}
+      - run: python -m pip install --require-hashes -r requirements-release.txt
       - name: Vorbereitung Tests 1
         run: |
           python -m pip uninstall -y paramiko pywebview
@@ -57,6 +59,7 @@ jobs:
       version: ${{ steps.v.outputs.version }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }           # kein Schritt braucht das Token im Ordner (gh nutzt GH_TOKEN)
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
@@ -84,10 +87,11 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }           # kein Schritt braucht das Token im Ordner (gh nutzt GH_TOKEN)
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade pip "pyinstaller>=6.10" ${{ env.DEPS }}
+      - run: python -m pip install --require-hashes -r requirements-release.txt
       - name: Programmdatei bauen (PyInstaller)
         run: python tools/build_exe.py dist-exe
       - name: Selbsttest der gebauten Programmdatei
@@ -98,7 +102,7 @@ jobs:
           if ($p.ExitCode -ne 0) { throw "Selbsttest fehlgeschlagen (Code $($p.ExitCode))" }
       - name: Installer bauen (Inno Setup, einzelne Datei)
         run: |
-          choco install innosetup -y --no-progress
+          choco install innosetup --version=6.7.1 --allow-downgrade -y --no-progress
           $v = python -c "from ${{ env.PKG }} import __version__; print(__version__)"
           & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DAppVersion=$v" installer\app.iss
           if (-not (Test-Path "installer\Output\${env:APP}-Setup-$v.exe")) { throw "Installer fehlt" }
@@ -136,10 +140,11 @@ jobs:
     runs-on: macos-latest
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }           # kein Schritt braucht das Token im Ordner (gh nutzt GH_TOKEN)
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"
-      - run: python -m pip install --upgrade pip "pyinstaller>=6.10" ${{ env.DEPS }}
+      - run: python -m pip install --require-hashes -r requirements-release.txt
       - name: Mac-Programm bauen (PyInstaller)
         run: python tools/build_exe.py dist-exe
       - name: Version eintragen und ad hoc signieren (Apple-Chips starten nur signierte Programme)
@@ -179,6 +184,7 @@ jobs:
       PRERELEASE: ${{ inputs.prerelease }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with: { persist-credentials: false }           # kein Schritt braucht das Token im Ordner (gh nutzt GH_TOKEN)
       - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065 # v5.6.0
         with:
           python-version: "3.12"

@@ -2130,6 +2130,20 @@ def edit_wp_config(text: str, kind: str) -> str:
     return text[:m.start() + 1] + line + text[m.start() + 1:]
 
 
+# Austausch in einem einzigen Befehl. Die Zwischendatei im Webordner hat einen Zufallsnamen mit Endung .php (wird nie als Text ausgeliefert),
+# ist nur für das eigene Konto lesbar, bis sie an ihrem Platz liegt, und wird auch bei Abbruch oder Verbindungsverlust gelöscht.
+WP_CONFIG_SWAP = r"""
+umask 077
+t=
+trap 'rm -f -- "$t" @NEU@' EXIT
+trap 'exit 1' HUP INT TERM PIPE
+z=$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')
+[ "${#z}" -eq 24 ] || exit 1
+t="./.claudia-$z.php"
+( set -C; cat -- @NEU@ > "$t" ) && cmp -s -- @NEU@ "$t" && chmod --reference=wp-config.php -- "$t" && mv -f -- "$t" wp-config.php && echo getauscht
+"""
+
+
 def _run_wp_config_edit(runner, site_dir: str, aid: str, log, result: Dict[str, Any]) -> None:
     kind = "salts" if aid == "wp_salts" else "edit"
     old = _wp_config_text(runner, site_dir)
@@ -2145,19 +2159,19 @@ def _run_wp_config_edit(runner, site_dir: str, aid: str, log, result: Dict[str, 
     if "kopiert" not in r.out:
         raise ActionError("Die Kopie ist nicht gelungen. Es wurde nichts verändert.")
     result["backup_dir"] = out
-    # neue Datei neben der alten schreiben, prüfen, dann mit denselben Rechten austauschen
-    r = runner.sh(site_dir, "cat > wp-config.php.claudia-neu && chmod --reference=wp-config.php wp-config.php.claudia-neu 2>/dev/null; echo geschrieben", 30, stdin=new)
+    # Neue Datei zuerst im Sicherungsordner (außerhalb der Webseite) schreiben und prüfen: Sie enthält das Datenbank-Passwort.
+    r = runner.sh(site_dir, "umask 077; cat > %s/wp-config.neu && echo geschrieben" % q, 30, stdin=new)
     if "geschrieben" not in r.out:
-        runner.sh(site_dir, "rm -f wp-config.php.claudia-neu", 15)
+        runner.sh(site_dir, "rm -f -- %s/wp-config.neu" % q, 15)
         raise ActionError("Die neue Datei konnte nicht geschrieben werden. Es wurde nichts verändert.")
-    chk = runner.sh(site_dir, "grep -c 'wp-settings.php' wp-config.php.claudia-neu; wc -c < wp-config.php.claudia-neu", 15)
+    chk = runner.sh(site_dir, "grep -c 'wp-settings.php' %s/wp-config.neu; wc -c < %s/wp-config.neu" % (q, q), 15)
     nums = [x.strip() for x in lines_of(chk.out)]
     good = len(nums) >= 2 and digits(nums[0]) and int(nums[0]) >= 1 and digits(nums[1]) and abs(int(nums[1]) - len(old.encode("utf-8"))) < 3000
     log("Neue Datei prüfen", good, "Größe %s Byte (vorher %d)" % (nums[1] if len(nums) > 1 else "?", len(old.encode("utf-8"))))
     if not good:
-        runner.sh(site_dir, "rm -f wp-config.php.claudia-neu", 15)
+        runner.sh(site_dir, "rm -f -- %s/wp-config.neu" % q, 15)
         raise ActionError("Die neue Datei sieht nicht richtig aus. Es wurde nichts verändert.")
-    r = runner.sh(site_dir, "mv -f wp-config.php.claudia-neu wp-config.php && echo getauscht", 15)
+    r = runner.sh(site_dir, WP_CONFIG_SWAP.replace("@NEU@", q + "/wp-config.neu"), 30)
     log("wp-config.php austauschen", "getauscht" in r.out, (r.err or "")[:200])
     result["ok"] = "getauscht" in r.out
     if result["ok"]:
