@@ -41,6 +41,16 @@ class Maskierung(unittest.TestCase):
             self.assertNotIn(PW, mask_secrets(s % PW), s)
             self.assertIn(PW, find_secrets(s % PW), s)
 
+    def test_mehrzeiliger_wert(self):
+        """PHP erlaubt Zeilenumbrüche im Wert: keine Zeile des Passworts bleibt stehen, der Code danach schon."""
+        for s in ("public $password = '%s';", "define('DB_PASSWORD', \"%s\");", "'password' => '%s',"):
+            for w in ("oben1234\n" + PW, "\n" + PW, "a\\\n" + PW, "oben1234\r\n\r\n" + PW + "\n"):
+                out = mask_secrets(s % w + "\neval($_POST['x']);")
+                self.assertNotIn(PW, out)
+                self.assertNotIn("oben1234", out)
+                self.assertIn("eval($_POST['x']);", out)
+                self.assertIn(w.strip(), find_secrets(s % w))
+
     def test_code_und_harmloses_bleibt(self):
         for s in ("public $sitename = 'Meine Seite';", "eval($_POST['x']);", "$pfad = '/var/www/passbilder';", "https://example.com:8443/a?b=c", "Passwort-Regeln: gut", "$tokenizer->run('x');"):
             self.assertEqual(mask_secrets(s), s)
@@ -48,7 +58,7 @@ class Maskierung(unittest.TestCase):
         self.assertIn("'***'", mask_secrets("public $user = 'joe';"))
 
     def test_laufzeit_linear(self):
-        for t in ("a" * 300_000, "'" * 200_000, "$" * 200_000, "password" * 40_000, "define('" * 30_000, "'password' => '" * 20_000, "://x:" * 50_000, "\n" * 200_000, "= " * 100_000, "\\" * 200_000):
+        for t in ("a" * 300_000, "'" * 200_000, "$" * 200_000, "password" * 40_000, "define('" * 30_000, "'password' => '" * 20_000, "://x:" * 50_000, "\n" * 200_000, "= " * 100_000, "\\" * 200_000, "$password = \"" + "a\\\\" * 100_000, "$password = '\n" + "$token = \"\n" * 30_000, "$password=\\'" * 30_000):
             t0 = time.monotonic()
             mask_secrets(t)
             self.assertLess(time.monotonic() - t0, 8, t[:20])

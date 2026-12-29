@@ -57,12 +57,13 @@ def vcmp(a: str, b: str) -> int:
 
 # ---------------------------------------------------------------- Maskierung
 # Erkannt werden Zugangsdaten an ihrem NAMEN, in allen Schreibweisen der unterstützten Systeme: $name = '...', const NAME = '...', define('NAME', '...'),
-# 'name' => '...', ['name'] = '...', NAME=... (.env), name: ... (yaml) und benutzer:passwort@ in Adressen. Die Muster sind so gebaut, dass sie nie
-# zurückspringen müssen (Laufzeit linear, auch bei nicht geschlossenen Anführungszeichen); ein offener Wert wird bis zum Zeilenende geschwärzt.
+# 'name' => '...', ['name'] = '...', NAME=... (.env), name: ... (yaml) und benutzer:passwort@ in Adressen. Die Muster sind so gebaut, dass sie
+# höchstens begrenzt zurückspringen (Laufzeit linear, auch bei nicht geschlossenen Anführungszeichen); ein offener Wert wird bis zum Zeilenende geschwärzt.
 _SECRET_NAME = (r"(?:[\w.\-]{0,60}?(?:passw(?:or)?d|passphrase|secret|salt|token|api_?key|encryption_?key|private_?key|cookie_?key|auth_?key|logged_in_key|nonce_key|"
                 r"(?:server|redis|memcached?)_auth|(?:smtp|ftp|proxy|db|mail|sftp|ssh|redis|auth|user)_?pass)[\w.\-]{0,60}|pass|pwd)")
 _USER_NAME = r"(?:user|smtpuser|ftp_user|proxy_user|ftp_root|DB_USER|DB_HOST)"                 # nur bei $name und define(): keine Geheimnisse, aber unkenntlich
-_VALUE = r"""(?P<q>['"])(?P<v>(?:\\.|(?!(?P=q))[^\\\n])*)(?P<e>(?P=q)?)"""
+# Ein geschlossener Wert darf über mehrere Zeilen gehen (PHP erlaubt das); ein offener endet am Zeilenende.
+_VALUE = r"""(?P<q>['"])(?P<v>(?:\\[\s\S]|(?!(?P=q))[^\\]){0,4096}(?=(?P=q))|(?:\\.|(?!(?P=q))[^\\\n])*)(?P<e>(?P=q)?)"""
 _VAR_RE = re.compile(r"""(?P<a>(?:\$|\bconst\s{1,9})(?P<n>%s|%s)\s{0,9}=\s{0,9})%s""" % (_SECRET_NAME, _USER_NAME, _VALUE), re.I)
 _DEFINE_SECRET_RE = re.compile(r"""(?P<a>\bdefine\s{0,9}\(\s{0,9}['"](?P<n>%s|%s)['"]\s{0,9},\s{0,9}(?:\w{1,60}\s{0,9}\(\s{0,9}['"][^'"\n]{0,200}['"]\s{0,9},\s{0,9})?)%s"""
                                % (_SECRET_NAME, _USER_NAME, _VALUE), re.I)
