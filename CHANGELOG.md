@@ -15,9 +15,9 @@ Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 - **How:** actions.WP_CONFIG_SWAP (one command, trap always cleans up).
 
 ### Update search and PHP detection
-- **What:** Addresses from the site database are only fetched if they are on the public internet. Version patterns in foreign update files can no longer stall the program. PHP detection no longer follows a redirect to http. Update packages are checked for size before unpacking.
+- **What:** Addresses from the site database are only fetched if they are on the public internet. Version patterns in foreign update files can no longer stall the program. PHP detection no longer follows a redirect to http, and a website on the internet can no longer redirect a request into the local network. Update packages are checked for size before unpacking.
 - **Why:** A hacked site could trigger requests into the local network or block the search.
-- **How:** coreref.fetch_bytes(public_only), secure.public_addresses, versionsmuster.py, phpdetect.http_probe, appupdate.verify_package.
+- **How:** coreref.fetch_bytes(public_only), secure.public_addresses, versionsmuster.py, coreref.site_opener (web.fetch, phpdetect.http_probe), extsums, appupdate.verify_package.
 
 ### Local access, handover to Claude, release build
 - **What:** Besides the cookie the interface needs a random session secret. The text for Claude says that the files are only data from a possibly hacked server. The release build uses fixed versions with checksums.

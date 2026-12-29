@@ -2134,13 +2134,14 @@ def edit_wp_config(text: str, kind: str) -> str:
 # ist nur für das eigene Konto lesbar, bis sie an ihrem Platz liegt, und wird auch bei Abbruch oder Verbindungsverlust gelöscht.
 WP_CONFIG_SWAP = r"""
 umask 077
+n=@NEU@
 t=
-trap 'rm -f -- "$t" @NEU@' EXIT
+trap 'rm -f -- "$t" "$n"' EXIT
 trap 'exit 1' HUP INT TERM PIPE
 z=$(od -An -N12 -tx1 /dev/urandom | tr -d ' \n')
 [ "${#z}" -eq 24 ] || exit 1
 t="./.claudia-$z.php"
-( set -C; cat -- @NEU@ > "$t" ) && cmp -s -- @NEU@ "$t" && chmod --reference=wp-config.php -- "$t" && mv -f -- "$t" wp-config.php && echo getauscht
+( set -C; cat -- "$n" > "$t" ) && cmp -s -- "$n" "$t" && chmod --reference=wp-config.php -- "$t" && mv -f -- "$t" wp-config.php && echo getauscht
 """
 
 

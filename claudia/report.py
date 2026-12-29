@@ -84,13 +84,16 @@ def _scrub_text(text: str, secrets: List[str]) -> str:
     return text
 
 
+_STRUCTURE = ("id", "group", "status", "sev")      # feste Kennungen des Programms: Ein "Passwort" wie crit darf keinen Schweregrad auslöschen
+
+
 def _scrub_obj(obj: Any, secrets: List[str]) -> Any:
     if isinstance(obj, str):
         return _scrub_text(obj, secrets)
     if isinstance(obj, list):
         return [_scrub_obj(x, secrets) for x in obj]
     if isinstance(obj, dict):
-        return {k: _scrub_obj(v, secrets) for k, v in obj.items()}
+        return {k: v if k in _STRUCTURE and isinstance(v, str) else _scrub_obj(v, secrets) for k, v in obj.items()}
     return obj
 
 

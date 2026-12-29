@@ -120,7 +120,7 @@ def ext_integrity(ctx, res):
             continue
         try:
             time.sleep(updcheck.PAUSE)
-            raw = coreref.fetch_bytes(hit[0]["urls"][0], extsums.MAX_ZIP_BYTES, timeout=40)
+            raw = coreref.fetch_bytes(hit[0]["urls"][0], extsums.MAX_ZIP_BYTES, timeout=40, public_only=True)
             files, manifest, zbytes, top = extsums.resolve_package(raw, x)     # auch Paket-Sammlungen mit eingebettetem ZIP
         except (coreref.RefError, extsums.ZipProblem) as e:
             err.append("%s (%s)" % (label, str(e)[:120]))

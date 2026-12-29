@@ -15,9 +15,9 @@ Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 - **Wie:** actions.WP_CONFIG_SWAP (ein Befehl, trap räumt immer auf).
 
 ### Update-Suche und PHP-Erkennung
-- **Was:** Adressen aus der Datenbank der Seite werden nur noch abgerufen, wenn sie im öffentlichen Internet liegen. Versionsmuster fremder Update-Dateien können das Programm nicht mehr anhalten. Die PHP-Erkennung folgt keiner Weiterleitung auf http mehr. Update-Pakete werden vor dem Entpacken auf ihre Größe geprüft.
+- **Was:** Adressen aus der Datenbank der Seite werden nur noch abgerufen, wenn sie im öffentlichen Internet liegen. Versionsmuster fremder Update-Dateien können das Programm nicht mehr anhalten. Die PHP-Erkennung folgt keiner Weiterleitung auf http mehr, und eine Webseite im Internet kann den Abruf nicht mehr in das eigene Netz umleiten. Update-Pakete werden vor dem Entpacken auf ihre Größe geprüft.
 - **Warum:** Eine gehackte Seite konnte Anfragen in das eigene Netz auslösen oder die Suche blockieren.
-- **Wie:** coreref.fetch_bytes(public_only), secure.public_addresses, versionsmuster.py, phpdetect.http_probe, appupdate.verify_package.
+- **Wie:** coreref.fetch_bytes(public_only), secure.public_addresses, versionsmuster.py, coreref.site_opener (web.fetch, phpdetect.http_probe), extsums, appupdate.verify_package.
 
 ### Lokaler Zugriff, Übergabe an Claude, Release-Bau
 - **Was:** Die Oberfläche braucht zusätzlich zum Cookie ein zufälliges Sitzungsgeheimnis. Der Text für Claude sagt, dass die Dateien nur Daten eines möglicherweise gehackten Servers sind. Der Release-Bau benutzt feste Versionen mit Prüfsummen.

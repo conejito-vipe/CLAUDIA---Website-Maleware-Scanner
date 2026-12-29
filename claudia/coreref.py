@@ -18,7 +18,8 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
-from typing import Any, Dict, Tuple
+from typing import Any, Dict, Optional, Tuple
+from urllib.parse import urlparse
 
 from . import secure
 from .util import atomic_write, parse_xml
@@ -57,6 +58,27 @@ def opener(public_only: bool = False) -> urllib.request.OpenerDirector:
     Seite vorgibt): Geprüft wird die Adresse, mit der wirklich verbunden wird, auch nach jeder Weiterleitung."""
     ctx = ssl.create_default_context()
     return urllib.request.build_opener(_PublicRedirect() if public_only else _Https(), _PublicHTTPS(context=ctx) if public_only else urllib.request.HTTPSHandler(context=ctx))
+
+
+def site_opener(url: str, redirects: Optional[urllib.request.HTTPRedirectHandler] = None) -> urllib.request.OpenerDirector:
+    """Für die geprüfte Webseite: Liegt sie im Internet, darf sie den Abruf auch per Weiterleitung nicht in das eigene Netz lenken.
+    Eine Testseite im eigenen Netz (vom Nutzer selbst eingetragen) bleibt erreichbar."""
+    host = urlparse(url).hostname or ""
+    try:
+        secure.public_addresses(host, 443)
+        public = True
+    except socket.gaierror:                                          # Name hier nicht auflösbar (z. B. nur über den Proxy)
+        public = not secure.is_loopback(host)
+    except OSError:
+        public = False
+    ctx = ssl.create_default_context()
+    return urllib.request.build_opener(redirects or _Https(), *([_PublicHTTPS(context=ctx), _NoHttp()] if public else [urllib.request.HTTPSHandler(context=ctx)]))
+
+
+class _NoHttp(urllib.request.HTTPHandler):
+    """Sperrt http ganz (auch http://127.0.0.1, das sonst als eigener Rechner erlaubt wäre)."""
+    def http_open(self, req):
+        raise urllib.error.URLError("Weiterleitung auf eine nicht erlaubte Adresse: %s" % req.full_url)
 
 
 class _PublicRedirect(_Https):

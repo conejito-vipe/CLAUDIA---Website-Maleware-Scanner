@@ -83,6 +83,11 @@ def mask_secrets(text: str) -> str:
 
 
 _NO_SECRET = {"true", "false", "null", "none", "localhost", "root", "admin", "password", "passwort", "secret", "mysql", "mysqli"}
+# Die Werte kommen von einer möglicherweise gehackten Seite: Wer 'eval(' oder 'shell.php' als Passwort einträgt, soll damit keine Funde unkenntlich machen.
+_CODE_WORD_RE = re.compile(r"<\?(?:php|=)?|[\w./\-]*\.(?:php\d?|phtml|phar|html?|js|ini|txt|htaccess|ico|png|gif|jpe?g|svg|zip|sh)|\.htaccess|"
+                           r"[@$]?_?(?:eval|assert|system|exec|shell_exec|passthru|proc_open|popen|base64_decode|gzinflate|gzuncompress|str_rot13|create_function|"
+                           r"preg_replace|call_user_func(?:_array)?|include(?:_once)?|require(?:_once)?|file_(?:put|get)_contents|curl_exec|fsockopen|move_uploaded_file|"
+                           r"post|get|request|cookie|server|files|globals|function|webshell|backdoor|malware|schadcode|crit|warn|info|https?|php)[\s(\[:/]*", re.I)
 
 
 def find_secrets(text: str, extra: Iterable[Any] = ()) -> List[str]:
@@ -96,7 +101,7 @@ def find_secrets(text: str, extra: Iterable[Any] = ()) -> List[str]:
                 continue
             v = m.group("v").strip()
             found.update((v, unquote(v), v.replace("\\'", "'").replace('\\"', '"').replace("\\\\", "\\")))
-    return sorted((v for v in found if len(v) >= 4 and v.lower() not in _NO_SECRET), key=lambda v: (-len(v), v))
+    return sorted((v for v in found if len(v) >= 4 and v.lower() not in _NO_SECRET and not _CODE_WORD_RE.fullmatch(v)), key=lambda v: (-len(v), v))
 
 
 _IPV4_RE = re.compile(r"(?<![\d.])(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})(?![\d.])")

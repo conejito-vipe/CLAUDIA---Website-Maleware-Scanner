@@ -68,7 +68,7 @@ def http_probe(url: str, timeout: float = 8.0) -> Dict[str, Any]:
         return {"version": "", "error": "unverschlüsselte Adresse wird nicht abgerufen"}
     req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (CLAUDIA PHP-Erkennung)"})
     try:
-        with coreref.opener().open(req, timeout=timeout) as r:
+        with coreref.site_opener(url).open(req, timeout=timeout) as r:
             return {"version": from_headers(dict(r.headers.items())), "error": ""}
     except urllib.error.HTTPError as e:
         return {"version": from_headers(dict(e.headers.items())) if e.headers else "", "error": "HTTP %s" % e.code}

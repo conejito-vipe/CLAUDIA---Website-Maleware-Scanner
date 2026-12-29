@@ -7,7 +7,7 @@ import time
 import urllib.error
 import urllib.request
 
-from .. import secure
+from .. import coreref, secure
 from html.parser import HTMLParser
 from typing import Dict, List, Optional, Tuple
 from urllib.parse import quote, urljoin, urlparse
@@ -172,8 +172,7 @@ def fetch(url: str, ua: str, referer: str = "", max_bytes: int = 3_000_000, time
     if not secure.is_secure_url(url):
         f.error = "Unverschlüsselte Adresse (http) wird nicht abgerufen. Das Programm verbindet sich nur verschlüsselt (https)."
         return f
-    ctxssl = ssl.create_default_context()
-    opener = urllib.request.build_opener(_Redirects(f.chain), urllib.request.HTTPSHandler(context=ctxssl))
+    opener = coreref.site_opener(url, _Redirects(f.chain))
     req = urllib.request.Request(url, headers={"User-Agent": ua, "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
                                                "Accept-Language": "de-DE,de;q=0.9,en;q=0.5", **({"Referer": referer} if referer else {})})
     try:

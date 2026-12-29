@@ -18,8 +18,8 @@ import urllib.request
 import zipfile
 from unittest import mock
 
-from claudia import actions, appupdate, coreref, evidence, joomla, phpdetect, report, secure, updcheck, versionsmuster
-from claudia.checks import php_config
+from claudia import actions, appupdate, coreref, evidence, extsums, joomla, phpdetect, report, secure, updcheck, versionsmuster
+from claudia.checks import php_config, web
 from claudia.engine import Engine, Settings
 from claudia.model import CheckResult
 from claudia.runner import LocalRunner
@@ -90,6 +90,17 @@ class BerichtOhnePasswoerter(unittest.TestCase):
         self.assertNotIn(PW, json.dumps([r.to_dict(), ev]))
         self.assertEqual(ev["code"][1]["hit"], [1, 6])
 
+    def test_gehackte_seite_kann_funde_nicht_ausloeschen(self):
+        """Der Angreifer bestimmt die Konfiguration: Code-Wörter, Dateinamen und Schweregrade als 'Passwort' dürfen im Bericht nichts verstecken."""
+        boese = ["crit", "eval(", "eval", "base64_decode", "shell.php", "images/x/shell.php", "$_POST[", "<?php", "https://", "schadcode"]
+        cfg = "\n".join("public $a%d_password = '%s';" % (i, v) for i, v in enumerate(boese))
+        self.assertEqual(find_secrets(cfg), [])
+        r = CheckResult("x", "x", "konfig")
+        r.add("crit", "eval( in shell.php")
+        r.finalize()
+        c = report.build_bundle([r.to_dict()], ["x"], {}, {"cms": "joomla"}, 1, False, "", ["crit"])["results"][0]
+        self.assertEqual((c["status"], c["findings"][0]["sev"]), ("crit", "crit"))
+
     def test_app_reicht_liste_weiter(self):
         from claudia.server import make_server
         srv = make_server(tempfile.mkdtemp(prefix="claudia_pw_"), 0)
@@ -119,6 +130,19 @@ class WpConfigTausch(unittest.TestCase):
     def lauf(self, runner):
         with mock.patch.object(actions, "_mkdir_backup", return_value=self.bak):
             actions._run_wp_config_edit(runner, self.site, "wp_salts", lambda *a: None, self.res)
+
+    def test_pfad_mit_sonderzeichen(self):
+        """Leerzeichen, $(...) und Anführungszeichen im Ordnernamen werden nie als Befehl gelesen und die Aufräum-Anweisung trifft nur unsere Dateien."""
+        self.bak = os.path.join(self.base, "a b'; $(touch boese) `touch boese2`")
+        os.makedirs(self.bak)
+        fremd = os.path.join(self.base, "a")
+        with open(fremd, "w") as fh:
+            fh.write("bleibt")
+        self.lauf(LocalRunner(self.site))
+        self.assertTrue(self.res["ok"], self.res)
+        self.assertEqual(os.listdir(self.site), ["wp-config.php"])
+        self.assertEqual(os.listdir(self.bak), ["wp-config.php"])
+        self.assertTrue(os.path.exists(fremd))
 
     def test_erfolg_ohne_reste(self):
         self.lauf(LocalRunner(self.site))
@@ -200,10 +224,38 @@ class NurOeffentlich(unittest.TestCase):
             updcheck._get("https://x.example/a.xml")
         self.assertIs(f.call_args[1].get("public_only"), True)
 
+    def test_webseite_lenkt_nicht_ins_eigene_netz(self):
+        """Eine Seite im Internet leitet auf das eigene Netz um: keine Verbindung, weder https noch http://127.0.0.1. Eine lokale Testseite bleibt erreichbar."""
+        welt = {"seite.example": "93.184.216.34", "innen.example": "192.168.1.1", "test.example": "192.168.1.7"}
+        ai = lambda h, p, *a, **k: [(socket.AF_INET, socket.SOCK_STREAM, 6, "", (welt.get(h, h), p))]          # noqa: E731
+        with mock.patch.dict(os.environ, {"HTTPS_PROXY": "", "https_proxy": "", "HTTP_PROXY": "", "http_proxy": ""}), mock.patch("socket.getaddrinfo", side_effect=ai), \
+                mock.patch("socket.create_connection", side_effect=OSError("zu")) as c:
+            op = coreref.site_opener("https://seite.example/")
+            for u in ("https://innen.example/", "https://192.168.1.1/", "https://127.0.0.1/", "http://127.0.0.1/", "http://localhost/"):
+                with self.assertRaises(urllib.error.URLError):
+                    op.open(u, timeout=3)
+            c.assert_not_called()
+            with self.assertRaises(urllib.error.URLError):
+                op.open("https://seite.example/", timeout=3)
+            self.assertEqual(c.call_args[0][0], ("93.184.216.34", 443))
+            with self.assertRaises(urllib.error.URLError):
+                coreref.site_opener("https://test.example/").open("https://test.example/", timeout=3)
+            self.assertEqual(c.call_args[0][0], ("test.example", 443))
+            for f in (lambda: web.fetch("https://seite.example/", "x").error, lambda: phpdetect.http_probe("https://seite.example/")["error"]):
+                c.reset_mock()
+                self.assertTrue(f())
+                self.assertEqual(c.call_args[0][0], ("93.184.216.34", 443))
+
+    def test_paket_aus_fremder_update_datei_nur_oeffentlich(self):
+        """Statisch: Wo die Adresse aus einer fremden Update-Datei stammt, muss public_only stehen."""
+        with open(os.path.join(os.path.dirname(coreref.__file__), "checks", "ext_integrity.py"), encoding="utf-8") as fh:
+            zeile = next(x for x in fh if 'hit[0]["urls"][0]' in x and "fetch_bytes" in x)
+        self.assertIn("public_only=True", zeile)
+
     def test_php_erkennung_folgt_keiner_http_weiterleitung(self):
         with self.assertRaises(urllib.error.URLError):
             coreref._Https().redirect_request(urllib.request.Request("https://x.example/"), None, 302, "", {}, "http://x.example/")
-        with mock.patch.object(coreref, "opener", side_effect=OSError("eigener Abruf")) as o:
+        with mock.patch.object(coreref, "site_opener", side_effect=OSError("eigener Abruf")) as o:
             self.assertIn("eigener Abruf", phpdetect.http_probe("https://x.example/")["error"])
         o.assert_called_once()
 
@@ -238,6 +290,14 @@ class Versionsmuster(unittest.TestCase):
             t0 = time.monotonic()
             self.assertFalse(versionsmuster.passt(m, "5.4.2"), m)
             self.assertLess(time.monotonic() - t0, 2, m)
+
+    def test_paketliste_haelt_nicht_an(self):
+        x = ('<updates><update><element>a</element><type>component</type><version>9</version><downloads><downloadurl>https://x.example/a.zip</downloadurl></downloads>'
+             '<targetplatform name="joomla" version="%s"/></update></updates>')
+        self.assertEqual(len(extsums.entries_with_downloads(x % r"5\.[0-9]", "5.4.2")), 1)
+        t0 = time.monotonic()
+        self.assertEqual(extsums.entries_with_downloads(x % "(.*){60}(.*){60}(.*){60}y", "5.4.2"), [])
+        self.assertLess(time.monotonic() - t0, 2)
 
     def test_parse_updates(self):
         x = '<updates><update><element>a</element><type>component</type><version>9</version><targetplatform name="joomla" version="%s"/></update></updates>'
