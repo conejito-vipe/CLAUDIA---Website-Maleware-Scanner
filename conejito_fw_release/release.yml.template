@@ -198,16 +198,20 @@ jobs:
           python conejito_fw_release/release_tools.py body files "$APP" "$VERSION" RELEASE_NOTES.md > release_body.md
           ls -l files
           cat files/SHA256SUMS.txt
-      - name: Release anlegen (oder Dateien eines vorhandenen Tags ersetzen)
+      - name: Release anlegen (oder einen vorhandenen Entwurf ersetzen, nie ein veröffentlichtes Release)
         run: |
           tag="v${VERSION}"
           flags=()
           [ "$DRAFT" = "true" ] && flags+=(--draft)
           [ "$PRERELEASE" = "true" ] && flags+=(--prerelease)
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "Release $tag besteht schon: Dateien werden ersetzt, Text wird aktualisiert."
+          if is_draft=$(gh release view "$tag" --json isDraft --jq .isDraft 2>/dev/null); then
+            if [ "$is_draft" != "true" ]; then
+              echo "::error::Release $tag ist schon veröffentlicht und wird nie überschrieben. Bitte die Version anheben."
+              exit 1
+            fi
+            echo "Entwurf $tag besteht schon: Dateien werden ersetzt, Text und Commit werden aktualisiert."
             gh release upload "$tag" files/* --clobber
-            gh release edit "$tag" --title "${APP} ${VERSION}" --notes-file release_body.md
+            gh release edit "$tag" --target "$GITHUB_SHA" --title "${APP} ${VERSION}" --notes-file release_body.md
             if [ "$DRAFT" = "true" ]; then gh release edit "$tag" --draft; else gh release edit "$tag" --draft=false; fi
           else
             gh release create "$tag" files/* --target "$GITHUB_SHA" --title "${APP} ${VERSION}" --notes-file release_body.md "${flags[@]}"
