@@ -2,6 +2,13 @@
 
 Generated from `claudia/docs/aenderungen.en.txt` (do not edit by hand).
 
+## 3.1.12 (2027-01-01) - Start window on Windows closes correctly
+
+### Start screen no longer hangs on 64-bit Windows
+- **What:** On some starts the start screen failed with "int too long to convert" and the window stayed open until it was closed by hand. All Windows calls of the start screen now have their types.
+- **Why:** Without types, 64-bit window handles were truncated to 32-bit numbers.
+- **How:** Framework 0.3.20 (conejito_fw/ui_splash/win.py).
+
 ## 3.1.11 (2026-12-29) - Security review: credentials in the report, updates, local access
 
 ### Site credentials are masked everywhere in the report

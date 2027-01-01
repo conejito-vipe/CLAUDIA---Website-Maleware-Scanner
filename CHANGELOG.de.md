@@ -2,6 +2,13 @@
 
 Erzeugt aus `claudia/docs/aenderungen.de.txt` (nicht von Hand ändern).
 
+## 3.1.12 (2027-01-01) - Startfenster unter Windows schließt sauber
+
+### Startbildschirm hängt auf 64-Bit-Windows nicht mehr
+- **Was:** Bei manchen Starts scheiterte der Startbildschirm mit „int too long to convert“, und das Fenster blieb offen, bis man es von Hand schloss. Alle Windows-Aufrufe des Startbildschirms haben jetzt ihre Typangaben.
+- **Warum:** Ohne Typangaben wurden 64-Bit-Fensterhandles auf 32-Bit-Zahlen gekürzt.
+- **Wie:** Framework 0.3.20 (conejito_fw/ui_splash/win.py).
+
 ## 3.1.11 (2026-12-29) - Sicherheitsprüfung: Zugangsdaten im Bericht, Updates, lokaler Zugriff
 
 ### Zugangsdaten der Seite werden im Bericht überall unkenntlich gemacht

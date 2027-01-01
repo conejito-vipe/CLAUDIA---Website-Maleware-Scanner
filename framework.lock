@@ -1,7 +1,7 @@
 {
  "files": {
   ".github/workflows/release.yml": "ad9cc2822848f43d4ec60b8ad13738fdceb86650f73dac10432b7d6130e127a6",
-  "conejito_fw/__init__.py": "33e5e08394cc8851711b3deb9a40075bc8ed4f839b588455d6f0e44eef421194",
+  "conejito_fw/__init__.py": "67e14a12d731f1daad8226f23e290f01b21c5a32e645dbb65693e443da481f0b",
   "conejito_fw/app.py": "1a9729d902f418866727b12d0dfb6873e1049761213a61f60f2c138d8abab789",
   "conejito_fw/check.py": "782a2f0d7ef3a326540bb813ea23f6d2af7495b7e4ed34c22decfc97d42d5bde",
   "conejito_fw/core/crashlog.py": "cc81844edb85c63ca1ebc54770a255faf8d4a1ddc94fe4a301cc1e698468bd1d",
@@ -30,7 +30,7 @@
   "conejito_fw/ui_qt/splash.py": "42095f7d2aaa1f8e34e869a1cdc12c1e646e15f6e5c50fdd9c98acc4a22238ae",
   "conejito_fw/ui_splash/__init__.py": "2cd9252160c8c72e22f9e1437fb85e78ee1eb94249762da59f50ccba166337b9",
   "conejito_fw/ui_splash/render.py": "e188250e0a57b49a713a3c2ec6a82851c1ef404125327387bed96e0e7a1e6b93",
-  "conejito_fw/ui_splash/win.py": "3be75e5cb48eb4327ac4a0a44473e7d5446778a602f1cffdc6cafd0d9a45f722",
+  "conejito_fw/ui_splash/win.py": "a3df1a421702efaa7ab80c189d643af5acee8b4a415091c4bfa0071f41d41f29",
   "conejito_fw/ui_web/docs.css": "ed6af7682e5dc8abea33d9f3c21581768df007b3eb1ae12403ccb4af439fc219",
   "conejito_fw/ui_web/docs.js": "ca478eabad2ce13f10d96b520c761ef3d68a2f27196d79acf5739756658abe95",
   "conejito_fw/ui_web/fw.css": "11627bd5c284177701e2202f6ccbba6ff24165e13df45da87a0a6d06a56b6c0f",
@@ -53,7 +53,7 @@
   "conejito_fw_setup/wizard.bmp": "83fb4e85439493e7c6015b3726c78d4d1537ac94c0d69a58ac78d552a6ed5714",
   "conejito_fw_setup/wizard_small.bmp": "13dfd2121bbb09b0634953d0e734c3d7ba24e8bc00a443a0e895eaba9ae70007"
  },
- "framework": "0.3.19",
+ "framework": "0.3.20",
  "teile": [
   "core",
   "dashboard",

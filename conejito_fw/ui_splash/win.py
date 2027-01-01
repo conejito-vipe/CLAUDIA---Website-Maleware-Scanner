@@ -54,7 +54,23 @@ def _api() -> Any:
     u.SendMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
     u.SendMessageW.restype = LRESULT
     u.PostMessageW.argtypes = [wintypes.HWND, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+    # Jedes Handle (HWND, HDC) braucht eine Typangabe: ohne sie wandelt ctypes es in ein 32-Bit-int um und wirft auf 64-Bit-Windows
+    # "argument 1: OverflowError: int too long to convert". Dann schlägt der Startbildschirm fehl und das Fenster schließt nicht.
+    u.ShowWindow.argtypes = [wintypes.HWND, ctypes.c_int]
+    u.ShowWindow.restype = wintypes.BOOL
+    u.DestroyWindow.argtypes = [wintypes.HWND]
+    u.DestroyWindow.restype = wintypes.BOOL
+    u.GetWindowRect.argtypes = [wintypes.HWND, ctypes.POINTER(wintypes.RECT)]
+    u.GetWindowRect.restype = wintypes.BOOL
+    u.GetDC.argtypes = [wintypes.HWND]
     u.GetDC.restype = wintypes.HDC
+    u.ReleaseDC.argtypes = [wintypes.HWND, wintypes.HDC]
+    u.ReleaseDC.restype = ctypes.c_int
+    u.SetTimer.argtypes = [wintypes.HWND, ctypes.c_size_t, wintypes.UINT, ctypes.c_void_p]
+    u.SetTimer.restype = ctypes.c_size_t
+    g.GetDeviceCaps.argtypes = [wintypes.HDC, ctypes.c_int]
+    g.GetDeviceCaps.restype = ctypes.c_int
+    g.CreateCompatibleDC.argtypes = [wintypes.HDC]
     g.CreateCompatibleDC.restype = wintypes.HDC
     g.CreateDIBSection.argtypes = [wintypes.HDC, ctypes.c_void_p, wintypes.UINT, ctypes.POINTER(ctypes.c_void_p), wintypes.HANDLE, wintypes.DWORD]
     g.CreateDIBSection.restype = wintypes.HBITMAP
